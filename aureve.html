@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AUREVE | Modern Old Money Fashion</title>
+<meta name="claude:search" content="A luxury fashion storefront for AUREVE with a cinematic hero, collection slider, filterable products, shopping bag and wishlist. Ivory and espresso editorial design with liquid glass navigation.">
+<meta name="description" content="AUREVE. Quiet luxury and timeless tailoring.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/framer-motion@11.11.17/dist/framer-motion.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:#F5F1E8;color:#171715;font-family:Manrope,sans-serif}
+.s{font-family:'Cormorant Garamond',Georgia,serif}
+.glass{background:rgba(245,241,232,.58);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 12px 40px rgba(53,37,30,.14)}
+.ph{background-size:cover;background-position:center}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B60;outline-offset:3px}
+@media(pointer:fine){.cur,.cur *{cursor:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body><div id="root"></div>
+<script id="data" type="application/json">{}</script>
+<script>
+const SRC='<!doctype html>'+document.documentElement.outerHTML;
+const {useState,useEffect,useRef}=React;
+const {motion,AnimatePresence,useScroll,useTransform,useMotionValue,useSpring,MotionConfig}=Motion;
+const html=htm.bind(React.createElement);
+
+/* EDIT HERE: put image URLs or data: URIs in PHOTOS. Empty = tonal placeholder.
+   Published pages block remote URLs; use uploaded assets or data: URIs there. */
+const PHOTOS={hero:'',story:''};
+const DEF_P=[
+ {id:1,n:'Heritage Linen Shirt',c:'Shirts',g:'Men',col:['#D6C4A1'],img:'',alt:'',color:'Beige',sizes:'S, M, L, XL, XXL',tag:'New Arrival',status:'Active'},
+ {id:2,n:'Signature Tailored Trousers',c:'Tailoring',g:'Men',col:['#35251E','#D6C4A1','#171715'],img:'',alt:''},
+ {id:3,n:'The Essential Knit Polo',c:'Knitwear',g:'Women',col:['#D6C4A1','#35251E','#E8DFD0'],img:'',alt:''},
+ {id:4,n:'Classic Oxford Shirt',c:'Shirts',g:'Women',col:['#E8DFD0','#8d9298','#171715'],img:'',alt:''},
+ {id:5,n:'Timeless Structured Blazer',c:'Tailoring',g:'Women',col:['#171715','#35251E','#A58B60'],img:'',alt:''},
+ {id:6,n:'Premium Minimal Overshirt',c:'Outerwear',g:'Men',col:['#8a7560','#35251E','#D6C4A1'],img:'',alt:''}];
+const EMBED=document.getElementById('data').textContent;
+let D={hero:PHOTOS.hero,story:PHOTOS.story,headline:'DRESS BEYOND TIME.',sub:'Elegance is never loud. It is remembered.',whatsapp:'',bkash:'',nagad:'',paylink:'',delivery:'',contact:'',products:DEF_P,...JSON.parse(EMBED)};
+try{const d=JSON.parse(localStorage.getItem('aureve'));if(d&&d.base===EMBED)D=d.D}catch(e){}
+D.products=D.products.map(p=>p.id===1&&p.sizes===undefined?{...p,col:['#D6C4A1'],color:'Beige',sizes:'S, M, L, XL, XXL',tag:'New Arrival',status:'Active'}:p);
+const sizesOf=p=>(p.sizes||'').split(',').map(x=>x.trim()).filter(Boolean);
+const price=p=>p.price?'৳ '+p.price:'৳ —';
+const shrink=(file,done)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',.78));URL.revokeObjectURL(i.src)};i.src=URL.createObjectURL(file)};
+const inp='w-full rounded-xl border border-black/20 bg-white/70 px-3 py-2 text-sm';
+const solid='rounded-full bg-[#35251E] text-[#F5F1E8] px-5 py-3 text-sm';
+
+function Detail({p,add,close}){
+ const [z,setZ]=useState(''),[err,setErr]=useState('');
+ useEffect(()=>{scrollTo(0,0)},[]);
+ const buy=now=>{if(sizesOf(p).length&&!z)return setErr('Please select a size.');add(p,p.col[0],z,now)};
+ return html`<section className="max-w-6xl mx-auto px-6 pt-28 pb-24"><button className="underline text-sm mb-6" onClick=${close}>Back to shop</button>
+  <div className="grid md:grid-cols-2 gap-10"><div role="button" tabIndex="0" onClick=${open} onKeyDown=${e=>e.key==='Enter'&&open()} aria-label=${'View '+p.n} className="ph aspect-[3/4] rounded-t-[999px]" style=${art(p.img,p.col[0],'#8f7b5e')}/>
+  <div className="self-center">${p.tag&&html`<p className="inline-block border border-[#35251E]/40 rounded-full px-4 py-1 text-xs mb-4">${p.tag}</p>`}<h1 className="s text-5xl sm:text-6xl">${p.n}</h1>
+   <p className="mt-3 text-lg">${price(p)}</p><p className="mt-4 text-sm">${p.g} / ${p.c}${p.color?html`<br/>Colour: ${p.color}`:''}</p>
+   <div className="flex flex-wrap gap-2 my-6">${sizesOf(p).map(x=>html`<button key=${x} aria-pressed=${x===z} onClick=${()=>{setZ(x);setErr('')}} className=${'w-14 h-12 rounded-full border border-[#35251E]/40 text-sm '+(x===z?'bg-[#35251E] text-[#F5F1E8]':'')}>${x}</button>`)}</div>
+   <p role="alert" className="text-sm mb-3">${err}</p><div className="flex flex-wrap gap-3"><button className="rounded-full border border-[#35251E] px-8 py-4 text-sm" onClick=${()=>buy(false)}>Add to cart</button><button className=${solid} onClick=${()=>buy(true)}>Buy now</button></div></div></div></section>`}
+
+function Admin({d,set,close}){
+ const [note,setNote]=useState('');
+ const field=(label,v,on)=>html`<label className="block text-sm mb-3">${label}<input className=${inp} value=${v||''} onChange=${e=>on(e.target.value)}/></label>`;
+ const photo=(label,on)=>html`<label className="block text-sm mb-3">${label}<input type="file" accept="image/*" className="block text-xs" onChange=${e=>e.target.files[0]&&shrink(e.target.files[0],on)}/></label>`;
+ const up=(k,v)=>set({...d,[k]:v}), prod=(id,k,v)=>set({...d,products:d.products.map(p=>p.id===id?{...p,[k]:v}:p)});
+ const download=()=>{const json=JSON.stringify(d).replace(/</g,'\\u003c');const out=SRC.replace(/(<script id="data" type="application\/json">)[\s\S]*?(<\/script>)/,(m,x,y)=>x+json+y);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/html'}));a.download='index.html';a.click();setNote('index.html download hocche. Ota hosting e upload korun.')};
+ return html`<div role="dialog" aria-label="Admin panel" className="fixed inset-0 z-[80] overflow-y-auto bg-[#F5F1E8] p-5" style=${{cursor:'auto'}}><div className="max-w-2xl mx-auto">
+  <div className="flex justify-between items-center mb-4"><h2 className="s text-4xl">Admin panel</h2><button className="underline" onClick=${close}>Close</button></div>
+  ${field('Headline',d.headline,v=>up('headline',v))}${field('Subheading',d.sub,v=>up('sub',v))}${photo('Hero photo',v=>up('hero',v))}${photo('Story photo',v=>up('story',v))}
+  ${field('WhatsApp number (8801XXXXXXXXX)',d.whatsapp,v=>up('whatsapp',v.replace(/\D/g,'')))}${field('bKash number',d.bkash,v=>up('bkash',v))}${field('Nagad number',d.nagad,v=>up('nagad',v))}${field('SSLCommerz / card payment link (https://...)',d.paylink,v=>up('paylink',v.trim()))}${field('Delivery info',d.delivery,v=>up('delivery',v))}${field('Contact info',d.contact,v=>up('contact',v))}
+  <h3 className="s text-3xl my-4">Products</h3>
+  ${d.products.map(p=>html`<div key=${p.id} className="border border-black/15 rounded-2xl p-4 mb-3">${field('Name',p.n,v=>prod(p.id,'n',v))}${field('Price (৳)',p.price,v=>prod(p.id,'price',v))}${field('Sizes (comma separated)',p.sizes,v=>prod(p.id,'sizes',v))}${field('Colour name',p.color,v=>prod(p.id,'color',v))}${field('Tag',p.tag,v=>prod(p.id,'tag',v))}
+   <label className="block text-sm mb-3">Status<select className=${inp} value=${p.status||'Active'} onChange=${e=>prod(p.id,'status',e.target.value)}><option>Active</option><option>Draft</option></select></label>
+   <div className="flex gap-3 mb-3">${[['c',['Shirts','Knitwear','Tailoring','Outerwear']],['g',['Men','Women']]].map(([k,o])=>html`<select key=${k} aria-label=${k==='c'?'Category':'Gender'} className=${inp} value=${p[k]} onChange=${e=>prod(p.id,k,e.target.value)}>${o.map(x=>html`<option key=${x}>${x}</option>`)}</select>`)}</div>
+   ${photo(p.img?'Photo (added, choose to replace)':'Photo',v=>prod(p.id,'img',v))}<button className="underline text-sm" onClick=${()=>up('products',d.products.filter(x=>x.id!==p.id))}>Delete product</button></div>`)}
+  <div className="flex flex-wrap gap-3 my-4"><button className=${solid} onClick=${()=>up('products',[...d.products,{id:Date.now(),n:'New product',c:'Shirts',g:'Men',col:['#D6C4A1','#35251E'],img:'',alt:'',price:''}])}>Add product</button><button className=${solid} onClick=${download}>Download updated website</button></div>
+  <p role="status" className="text-sm">${note}</p></div></div>`}
+
+function Checkout({d,bag}){
+ const [f,setF]=useState({name:'',phone:'',addr:'',trx:''}),[m,setM]=useState('Cash on delivery'),[err,setErr]=useState('');
+ const total=bag.every(p=>Number(p.price)>0)?bag.reduce((t,p)=>t+Number(p.price),0):null;
+ const num={bKash:d.bkash,Nagad:d.nagad}[m], card=m==='Card (SSLCommerz)';
+ const methods=['Cash on delivery',d.bkash&&'bKash',d.nagad&&'Nagad',/^https:\/\//.test(d.paylink)&&'Card (SSLCommerz)'].filter(Boolean);
+ const order=()=>{if(!d.whatsapp)return setErr('Ordering is not set up yet. Please contact the shop.');if(!f.name||!f.phone||!f.addr||(num&&!f.trx))return setErr('Please fill in every field.');setErr('');
+  const t=['AUREVE order',...bag.map(p=>p.n+' ('+(p.size?'size '+p.size+', ':'')+(p.color||'colour '+p.sw)+', '+price(p)+')'),'Total: '+(total?'৳ '+total:'to be confirmed'),'Payment: '+m,num?'TrxID: '+f.trx:'',f.name,f.phone,f.addr].filter(Boolean).join('\n');window.open('https://wa.me/'+d.whatsapp+'?text='+encodeURIComponent(t),'_blank')};
+ return html`<div className="mt-5 space-y-3"><p className="s text-2xl">Total: ${total?'৳ '+total:'to be confirmed'}</p>
+  ${[['name','Your name'],['phone','Phone'],['addr','Delivery address']].map(([k,l])=>html`<input key=${k} aria-label=${l} placeholder=${l} className=${inp} value=${f[k]} onChange=${e=>setF({...f,[k]:e.target.value})}/>`)}
+  <select aria-label="Payment method" className=${inp} value=${m} onChange=${e=>setM(e.target.value)}>${methods.map(x=>html`<option key=${x}>${x}</option>`)}</select>
+  ${num&&html`<p className="text-sm">Send Money to ${m} ${num}, then enter the TrxID.</p><input aria-label="Transaction ID" placeholder="TrxID" className=${inp} value=${f.trx} onChange=${e=>setF({...f,trx:e.target.value})}/>`}
+  ${card&&html`<a className="underline text-sm block" href=${d.paylink} target="_blank" rel="noopener">Pay securely by card</a>`}
+  <button className=${solid} onClick=${order}>Send order on WhatsApp</button><p role="alert" className="text-sm">${err}</p></div>`}
+
+const C=[['The Essential Collection','Quiet foundations','#c9b894','#6f5a45',['Shirts','Knitwear']],['Old Money Edit','Club, coast and country','#7a6350','#261a15',['Knitwear','Outerwear']],['Modern Classics','Familiar shapes, refined','#d9cfbd','#8f7b5e',['Shirts']],['Timeless Tailoring','Structure without stiffness','#4a3a31','#171715',['Tailoring']]];
+
+const art=(src,a,b)=>src?{backgroundImage:`url(${src})`}:{backgroundImage:`radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.28),transparent 60%),linear-gradient(165deg,${a},${b})`};
+const Arch=({c=''})=>html`<div aria-hidden="true" className=${'absolute left-1/2 -translate-x-1/2 bottom-0 w-3/5 h-4/5 rounded-t-full border border-white/25 '+c}><div className="absolute inset-3 rounded-t-full border border-white/15"/></div>`;
+const paths={search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',bag:'M6 7h12l1 14H5zM9 7a3 3 0 0 1 6 0',heart:'M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.500C21 14.500 12 20 12 20z',menu:'M4 8h16M4 16h16',x:'M6 6l12 12M18 6L6 18',l:'M15 5l-7 7 7 7',r:'M9 5l7 7-7 7'};
+const I=({n,fill})=>html`<svg width="20" height="20" viewBox="0 0 24 24" fill=${fill?'currentColor':'none'} stroke="currentColor" strokeWidth="1.4" aria-hidden="true"><path d=${paths[n]}/></svg>`;
+const Btn=({label,onClick,children})=>html`<button aria-label=${label} onClick=${onClick} className="p-2 rounded-full hover:bg-white/60 transition">${children}</button>`;
+
+function Magnet({children,onClick,light}){
+ const x=useSpring(useMotionValue(0)),y=useSpring(useMotionValue(0));
+ return html`<${motion.button} style=${{x,y}} onClick=${onClick}
+  onPointerMove=${e=>{if(e.pointerType!=='mouse')return;const r=e.currentTarget.getBoundingClientRect();x.set((e.clientX-r.left-r.width/2)*.22);y.set((e.clientY-r.top-r.height/2)*.3)}}
+  onPointerLeave=${()=>{x.set(0);y.set(0)}}
+  className=${'rounded-full px-8 py-4 text-sm border transition-colors '+(light?'bg-[#F5F1E8] text-[#35251E] border-transparent hover:bg-[#D6C4A1]':'border-white/60 text-white backdrop-blur-md hover:bg-white/20')}>${children}<//>`}
+const Reveal=({children,c})=>html`<${motion.div} className=${c} initial=${{opacity:0,y:28}} whileInView=${{opacity:1,y:0}} viewport=${{once:true,amount:.2}} transition=${{duration:.9,ease:[.22,1,.36,1]}}>${children}<//>`;
+const go=id=>document.getElementById(id)?.scrollIntoView();
+
+function Card({p,wish,toggle,add,open}){
+ const [k,setK]=useState(0),c=p.col[k];
+ return html`<${motion.article} layout initial=${{opacity:0}} animate=${{opacity:1}} exit=${{opacity:0}}>
+  <div className="group relative aspect-[3/4] overflow-hidden rounded-t-[999px]">
+   <div role="img" aria-label=${p.n} className="ph absolute inset-0 transition duration-700 group-hover:scale-105" style=${art(p.img,c,'#2a201b')}/>
+   <div className="ph pointer-events-none absolute inset-0 opacity-0 transition duration-700 group-hover:opacity-100" style=${art(p.alt||p.img,'#E8DFD0',c)}/>
+   <button aria-label=${(wish?'Remove from':'Add to')+' wishlist'} aria-pressed=${wish} onClick=${toggle} className="glass absolute right-3 bottom-16 rounded-full p-2"><${I} n="heart" fill=${wish}/></button>
+   <button onClick=${()=>add(p,c)} className="glass absolute inset-x-3 bottom-3 rounded-full py-3 text-xs sm:text-sm hover:bg-white">${sizesOf(p).length?'Select size':'Add to bag'}</button>${p.tag&&html`<span className="glass absolute left-1/2 -translate-x-1/2 top-10 rounded-full px-3 py-1 text-xs whitespace-nowrap">${p.tag}</span>`}
+  </div>
+  <h3 className="s text-xl sm:text-2xl mt-4 leading-tight"><button className="text-left" onClick=${open}>${p.n}</button></h3><p className="text-sm text-[#35251E]/70">${price(p)}</p>
+  <div className="flex gap-2 mt-2">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+(i+1)} aria-pressed=${i===k} onClick=${()=>setK(i)} className=${'w-5 h-5 rounded-full border border-black/20 '+(i===k?'ring-1 ring-offset-2 ring-[#35251E]':'')} style=${{background:h}}/>`)}</div>
+ <//>`}
+
+function App(){
+ const [d,setD]=useState(D),[admin,setAdmin]=useState(location.hash==='#admin');
+ const P=d.products.filter(p=>p.status!=='Draft');
+ const [pid,setPid]=useState(location.hash);
+ useEffect(()=>{const h=()=>setPid(location.hash);addEventListener('hashchange',h);return()=>removeEventListener('hashchange',h)},[]);
+ const item=P.find(p=>pid==='#product-'+p.id);
+ const open=p=>{setPanel(null);location.hash='product-'+p.id};
+ const leave=()=>{history.replaceState(null,'',location.pathname);setPid('')};
+ useEffect(()=>{const h=()=>setAdmin(location.hash==='#admin');addEventListener('hashchange',h);return()=>removeEventListener('hashchange',h)},[]);
+ const save=n=>{setD(n);try{localStorage.setItem('aureve',JSON.stringify({base:EMBED,D:n}))}catch(e){}};
+ const [load,setLoad]=useState(true),[menu,setMenu]=useState(false),[panel,setPanel]=useState(null),[bag,setBag]=useState([]),[wish,setWish]=useState([]),[f,setF]=useState({g:'All',c:'All',ids:null,t:'All pieces'}),[q,setQ]=useState(''),[mail,setMail]=useState(''),[msg,setMsg]=useState(''),[wipe,setWipe]=useState(0);
+ const slider=useRef(),story=useRef(),mx=useMotionValue(-50),my=useMotionValue(-50);
+ const {scrollY}=useScroll(),heroY=useTransform(scrollY,[0,900],[0,200]);
+ const {scrollYProgress:sp}=useScroll({target:story,offset:['start end','end start']}),storyY=useTransform(sp,[0,1],['-8%','8%']);
+ useEffect(()=>{const t=setTimeout(()=>setLoad(false),1500);const m=e=>{mx.set(e.clientX-12);my.set(e.clientY-12)};const k=e=>e.key==='Escape'&&(setPanel(null),setMenu(false));addEventListener('pointermove',m);addEventListener('keydown',k);return()=>{clearTimeout(t);removeEventListener('pointermove',m);removeEventListener('keydown',k)}},[]);
+ const shop=n=>{setMenu(false);setPanel(null);setWipe(w=>w+1);leave();setTimeout(()=>{setF({g:'All',c:'All',ids:null,t:'All pieces',...n});go('shop')},350)};
+ const add=(p,c,size,now)=>{if(sizesOf(p).length&&!size)return open(p);setBag(b=>[...b,{...p,sw:c,size,key:Math.random()}]);if(now)setPanel('bag');setMsg(p.n+' added to your bag');setTimeout(()=>setMsg(''),2200)};
+ const toggle=id=>setWish(w=>w.includes(id)?w.filter(x=>x!==id):[...w,id]);
+ const list=P.filter(p=>(f.g==='All'||p.g===f.g)&&(f.c==='All'||p.c===f.c)&&(!f.ids||f.ids.includes(p.c)));
+ const nav=[['New Arrivals',()=>shop({t:'New arrivals'})],['Collections',()=>{setMenu(false);leave();setTimeout(()=>go('collections'),50)}],['Men',()=>shop({g:'Men',t:'Men'})],['Women',()=>shop({g:'Women',t:'Women'})],['About',()=>{setMenu(false);leave();setTimeout(()=>go('about'),50)}]];
+ const info=(title,text)=>setPanel({title,text});
+ const rows=(items,empty,action)=>items.length?items.map(p=>html`<div key=${p.key||p.id} className="flex gap-4 py-3 border-b border-black/10 items-center"><div className="w-12 h-16 rounded-t-full" style=${{background:p.sw||p.col[0]}}/><div className="flex-1"><p className="s text-xl">${p.n}${p.size?' ('+p.size+')':''}</p><p className="text-sm">${price(p)}</p></div>${action(p)}</div>`):html`<p>${empty}</p>`;
+ return html`<${MotionConfig} reducedMotion="user"><div className="cur overflow-x-clip">
+ <${AnimatePresence}>${load&&html`<${motion.div} key="l" exit=${{y:'-100%'}} transition=${{duration:.8,ease:[.76,0,.24,1]}} className="fixed inset-0 z-[90] bg-[#35251E] text-[#F5F1E8] grid place-items-center"><${motion.p} initial=${{opacity:0,letterSpacing:'.1em'}} animate=${{opacity:1,letterSpacing:'.4em'}} transition=${{duration:1.2}} className="s text-4xl sm:text-6xl">AUREVE<//><//>`}<//>
+ ${wipe>0&&html`<${motion.div} key=${wipe} aria-hidden="true" className="fixed inset-0 z-[60] bg-[#E8DFD0] pointer-events-none" initial=${{opacity:0}} animate=${{opacity:[0,1,0]}} transition=${{duration:.8}}/>`}
+ <${motion.div} aria-hidden="true" style=${{x:mx,y:my}} className="hidden [@media(pointer:fine)]:block fixed top-0 left-0 w-6 h-6 rounded-full border border-white mix-blend-difference pointer-events-none z-[100]"/>
+
+ <header className="fixed z-40 inset-x-3 sm:inset-x-6" style=${{top:'calc(12px + env(safe-area-inset-top,0px))'}}>
+  <nav aria-label="Main" className="glass rounded-full max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 py-2">
+   <button onClick=${()=>scrollTo(0,0)} className="s text-2xl tracking-[.25em]">AUREVE</button>
+   <div className="hidden lg:flex gap-7 text-sm">${nav.map(([t,a])=>html`<button key=${t} onClick=${a} className="relative py-1 after:absolute after:left-0 after:bottom-0 after:h-px after:w-0 hover:after:w-full after:bg-current after:transition-all">${t}</button>`)}</div>
+   <div className="flex items-center"><${Btn} label="Search" onClick=${()=>setPanel('search')}><${I} n="search"/><//><${Btn} label="Account and wishlist" onClick=${()=>setPanel('account')}><${I} n="user"/><//>
+    <${Btn} label=${'Shopping bag, '+bag.length+' items'} onClick=${()=>setPanel('bag')}><${motion.span} key=${bag.length} initial=${{scale:bag.length?1.4:1}} animate=${{scale:1}} className="flex text-sm gap-1"><${I} n="bag"/>${bag.length}<//><//>
+    <span className="lg:hidden"><${Btn} label="Menu" onClick=${()=>setMenu(!menu)}><${I} n=${menu?'x':'menu'}/><//></span></div></nav>
+  ${menu&&html`<div className="glass lg:hidden rounded-3xl mt-2 p-6 flex flex-col gap-4 s text-3xl">${nav.map(([t,a])=>html`<button key=${t} onClick=${a} className="text-left">${t}</button>`)}</div>`}
+ </header>
+
+ ${item&&html`<main><${Detail} key=${item.id} p=${item} add=${add} close=${()=>{leave();setTimeout(()=>go('shop'),50)}}/></main>`}
+ <main style=${{display:item?'none':''}}>
+ <section className="relative min-h-screen overflow-hidden flex items-end text-white">
+  <${motion.div} style=${{y:heroY,...art(d.hero,'#b9a585','#2a1d17')}} initial=${{scale:1.2}} animate=${{scale:1.04}} transition=${{duration:3,delay:1.3}} className="ph absolute inset-0"><${Arch}/><//>
+  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"/>
+  <div className="relative w-full max-w-6xl mx-auto px-6 pb-28">
+   <p className="s tracking-[.5em] text-xl mb-4">AUREVE</p>
+   <h1 className="s text-6xl sm:text-8xl lg:text-9xl leading-[.9]">${[d.headline].map((t,i)=>html`<span key=${t} className="block overflow-hidden"><${motion.span} className="block" initial=${{y:'105%'}} animate=${{y:0}} transition=${{delay:1.7+i*.15,duration:1}}>${t}<//></span>`)}</h1>
+   <p className="s text-2xl my-6">${d.sub}</p>
+   <div className="flex flex-wrap gap-3"><${Magnet} light onClick=${()=>go('collections')}>Explore collection<//><${Magnet} onClick=${()=>go('about')}>Discover AUREVE<//></div>
+  </div>
+  <button onClick=${()=>go('collections')} className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs flex flex-col items-center gap-1">Scroll<${motion.span} className="w-px h-8 bg-white" animate=${{scaleY:[0,1,0]}} transition=${{repeat:Infinity,duration:2}}/></button>
+ </section>
+
+ <section id="collections" className="py-28">
+  <div className="max-w-6xl mx-auto px-6 flex justify-between items-end"><h2 className="s text-5xl sm:text-7xl">THE COLLECTION</h2><div className="flex">${[-1,1].map(d=>html`<${Btn} key=${d} label=${d<0?'Previous':'Next'} onClick=${()=>slider.current.scrollBy({left:d*360,behavior:'smooth'})}><${I} n=${d<0?'l':'r'}/><//>`)}</div></div>
+  <div ref=${slider} className="mt-10 flex gap-5 overflow-x-auto snap-x px-6 pb-4">${C.map(([n,s,a,b,ids])=>html`<button key=${n} onClick=${()=>shop({ids,t:n})} className="group relative shrink-0 snap-center w-[78vw] sm:w-[420px] aspect-[4/5] overflow-hidden rounded-3xl text-left text-white">
+   <div className="absolute inset-0 transition duration-1000 group-hover:scale-110" style=${art('',a,b)}><${Arch}/></div><div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"/>
+   <div className="absolute bottom-0 p-7"><h3 className="s text-4xl">${n}</h3><p className="text-sm opacity-80">${s}</p><span className="inline-block mt-4 border-b border-white text-sm">Explore collection</span></div></button>`)}</div>
+ </section>
+
+ <section id="shop" className="max-w-6xl mx-auto px-6 pb-28">
+  <h2 className="s text-5xl sm:text-6xl mb-2">Featured pieces</h2><p className="mb-6 text-sm">Showing: ${f.t}</p>
+  <div className="flex flex-wrap gap-2 mb-10">${['All','Shirts','Knitwear','Tailoring','Outerwear'].map(c=>html`<button key=${c} aria-pressed=${f.c===c} onClick=${()=>setF({g:f.g,c,ids:null,t:(f.g==='All'?'':f.g+', ')+(c==='All'?'all pieces':c)})} className=${'rounded-full px-5 py-2 text-sm border border-[#35251E]/25 '+(f.c===c?'bg-[#35251E] text-[#F5F1E8]':'')}>${c}</button>`)}<button onClick=${()=>setF({g:'All',c:'All',ids:null,t:'All pieces'})} className="underline text-sm px-3">Clear filters</button></div>
+  <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-8 gap-y-14"><${AnimatePresence}>${list.map(p=>html`<${Card} key=${p.id} p=${p} wish=${wish.includes(p.id)} toggle=${()=>toggle(p.id)} add=${add} open=${()=>open(p)}/>`)}<//></div>
+  ${!list.length&&html`<p className="s text-2xl">No pieces match yet. Clear filters to see everything.</p>`}
+ </section>
+
+ <section id="about" ref=${story} className="grid md:grid-cols-2 bg-[#E8DFD0]">
+  <div className="relative overflow-hidden min-h-[60vh]"><${motion.div} style=${{y:storyY,...art(d.story,'#D6C4A1','#35251E')}} className="ph absolute -inset-y-16 inset-x-0"><${Arch}/><//></div>
+  <${Reveal} c="p-8 sm:p-16 self-center"><h2 className="s text-5xl lg:text-7xl leading-none">NOT MADE TO FOLLOW. MADE TO LAST.</h2><p className="mt-8 max-w-md leading-8 text-[#35251E]">AUREVE represents a philosophy of timeless dressing. Inspired by classic elegance and refined by modern simplicity, every piece celebrates understated sophistication.</p><//>
+ </section>
+ </main>
+
+ <footer className="bg-[#35251E] text-[#F5F1E8] px-6 py-20"><div className="max-w-6xl mx-auto">
+  <h2 className="s text-5xl sm:text-8xl mb-12">TIMELESS BY DESIGN.</h2>
+  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 text-sm">
+   <div><p className="s text-2xl tracking-[.3em]">AUREVE</p><p className="mt-3 opacity-80">Quiet pieces, chosen to be worn for years.</p></div>
+   <div className="flex flex-col items-start gap-2"><b>Shop</b>${nav.slice(0,4).map(([t,a])=>html`<button key=${t} onClick=${a}>${t}</button>`)}</div>
+   <div className="flex flex-col items-start gap-2"><b>Customer care</b>${['Shipping','Returns','Size guide','Contact'].map(t=>html`<button key=${t} onClick=${()=>info(t,({Shipping:d.delivery,Contact:d.contact}[t])||'Details coming soon.')}>${t}</button>`)}<b className="mt-3">Social</b>${['Instagram','Facebook'].map(t=>html`<button key=${t} onClick=${()=>info(t,'Add your official '+t+' link here before launch.')}>${t}</button>`)}</div>
+   <div><b>Newsletter</b><form className="mt-3 flex border-b border-white/40" onSubmit=${e=>{e.preventDefault();setMail('');info('Preview only','The form works, but no email was saved. Connect an email service before launch.')}}><input type="email" required aria-label="Email" placeholder="Your email" value=${mail} onChange=${e=>setMail(e.target.value)} className="bg-transparent flex-1 min-w-0 py-2"/><button>Subscribe</button></form></div>
+  </div><p className="mt-14 text-xs opacity-60">© ${new Date().getFullYear()} AUREVE</p><button className="mt-4 rounded-full border border-white/50 px-5 py-2 text-sm" onClick=${()=>setAdmin(true)}>Admin panel</button></div></footer>
+
+ <${AnimatePresence}>${panel&&html`<${motion.div} key="p" initial=${{opacity:0}} animate=${{opacity:1}} exit=${{opacity:0}} onClick=${()=>setPanel(null)} className="fixed inset-0 z-50 bg-black/40 flex justify-end">
+  <${motion.aside} role="dialog" aria-modal="true" initial=${{x:80}} animate=${{x:0}} onClick=${e=>e.stopPropagation()} className="glass w-full max-w-md m-3 rounded-3xl p-6 overflow-y-auto">
+   <div className="flex justify-end"><${Btn} label="Close" onClick=${()=>setPanel(null)}><${I} n="x"/><//></div>
+   ${panel==='bag'?html`<h2 className="s text-4xl mb-4">Your bag</h2>${rows(bag,'Your bag is empty. Add a piece from the collection.',p=>html`<button className="underline text-sm" onClick=${()=>setBag(b=>b.filter(x=>x.key!==p.key))}>Remove</button>`)}${bag.length>0&&html`<p className="mt-6 text-sm">${bag.length} item(s). </p><${Checkout} d=${d} bag=${bag}/>`}`
+   :panel==='account'?html`<h2 className="s text-4xl mb-2">Your wishlist</h2><p className="text-sm mb-4">Account sign-in is not connected yet.</p>${rows(P.filter(p=>wish.includes(p.id)),'Tap the heart on a piece to save it here.',p=>html`<button className="underline text-sm" onClick=${()=>add(p,p.col[0])}>Add to bag</button>`)}`
+   :panel==='search'?html`<input autoFocus aria-label="Search products" placeholder="Search pieces" value=${q} onChange=${e=>setQ(e.target.value)} className="w-full bg-transparent border-b border-black/30 py-3 mb-4 s text-2xl"/>${rows(P.filter(p=>p.n.toLowerCase().includes(q.toLowerCase())),'No match. Try “shirt” or “blazer”.',p=>html`<button className="underline text-sm" onClick=${()=>add(p,p.col[0])}>Add to bag</button>`)}`
+   :html`<h2 className="s text-4xl mb-4">${panel.title}</h2><p>${panel.text}</p>`}
+  <//><//>`}<//>
+ ${admin&&html`<${Admin} d=${d} set=${save} close=${()=>{history.replaceState(null,'',location.pathname);setAdmin(false)}}/>`}
+ <div role="status" className=${'fixed z-[70] left-1/2 -translate-x-1/2 bottom-6 glass rounded-full px-5 py-3 text-sm whitespace-nowrap '+(msg?'':'hidden')}>${msg}</div>
+ </div><//>`}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script></body></html>
