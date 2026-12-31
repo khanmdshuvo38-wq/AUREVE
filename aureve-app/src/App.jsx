@@ -2,14 +2,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-// Share the public Supabase configuration with the same-origin HTML storefront.
-if (typeof window !== 'undefined') {
-  window.AUREVE_SUPABASE_CONFIG = {
-    url: import.meta.env.VITE_SUPABASE_URL,
-    key: import.meta.env.VITE_SUPABASE_ANON_KEY
-  }
-}
-
 const emptyForm = {
   name: '',
   description: '',
