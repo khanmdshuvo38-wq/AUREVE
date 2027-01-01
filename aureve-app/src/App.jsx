@@ -72,6 +72,7 @@ export default function App() {
   async function logout(){await authClient.signOut();setSession(null);setProducts([]);setOrders([]);}
   const field={width:'100%',padding:12,border:'1px solid #d8d0c5',borderRadius:6,background:'#fff',margin:'6px 0 14px',boxSizing:'border-box'};
   const btn={padding:'10px 16px',border:0,borderRadius:5,background:'#30241e',color:'#fff',cursor:'pointer'};
+  if(!window.location.pathname.startsWith('/admin')) return <iframe src="/aureve.html" title="AUREVE Store" style={{width:'100%',height:'100vh',border:0,display:'block'}} />;
   if(busy) return <div style={{padding:40,fontFamily:'Arial'}}>Loading AUREVE Admin…</div>;
   if(!session?.user) return <main style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'#f5f1e8',fontFamily:'Arial',padding:20}}>
     <form onSubmit={authenticate} style={{width:'min(420px,100%)',background:'#fff',padding:30,borderRadius:12,boxShadow:'0 12px 40px #0001'}}>
