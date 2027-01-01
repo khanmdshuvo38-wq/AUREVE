@@ -107,7 +107,37 @@ export default function App() {
     </form>
   </main>;
   if(session.user.email?.toLowerCase()!==ADMIN_EMAIL) return <main style={{padding:40}}>Not authorized. <button onClick={logout}>Sign out</button></main>;
-  return <main style={{minHeight:'100vh',background:'#f5f1e8',color:'#2b211c',fontFamily:'Arial',padding:24}}>
+  return <main className="admin-shell" style={{minHeight:'100vh',background:'#f5f1e8',color:'#2b211c',fontFamily:'Arial',padding:24}}>
+    <style>{`
+      .admin-shell{box-sizing:border-box;padding:clamp(16px,3vw,36px)!important;background:linear-gradient(135deg,#f8f5ef,#eee7dc)!important;color:#29231f!important;font-size:15px;line-height:1.55}
+      .admin-shell *{box-sizing:border-box}
+      .admin-shell header{max-width:1440px;margin:0 auto 24px;padding:22px 26px;background:#fff;border:1px solid #e7dfd4;border-radius:18px;box-shadow:0 8px 28px #35251a0a}
+      .admin-shell header h1{font-size:clamp(23px,3vw,32px)!important;color:#30241e;margin:0}
+      .admin-shell header small{color:#8c7969}
+      .admin-shell nav{max-width:1440px;margin:0 auto 22px!important;padding:6px;background:#e8dfd3;border-radius:13px;width:max-content;max-width:100%;flex-wrap:wrap}
+      .admin-shell button{font:600 14px Arial,sans-serif!important;letter-spacing:.01em;border:1px solid #d9cfc2!important;border-radius:9px!important;padding:11px 16px!important;background:#fff;color:#382b23;cursor:pointer;transition:background .2s,transform .2s}
+      .admin-shell button:hover{background:#eee5da;transform:translateY(-1px)}
+      .admin-shell nav button{border-color:transparent!important;background:transparent;color:#5c4a3d}
+      .admin-shell nav button:focus,.admin-shell nav button:hover{background:#fff;color:#2d211a}
+      .admin-shell nav button:first-child{background:#30241e;color:#fff}
+      .admin-shell>p{max-width:1440px;margin:10px auto;padding:12px 16px;border-radius:10px;background:#fff;font-weight:600}
+      .admin-shell section{max-width:1440px;margin:0 auto}
+      .admin-shell section[style*="minmax(280px,380px)"]{grid-template-columns:minmax(290px,390px) minmax(0,1fr)!important;align-items:start}
+      .admin-shell form,.admin-shell article{border:1px solid #e8e0d6!important;border-radius:15px!important;box-shadow:0 6px 22px #35251a08}
+      .admin-shell form{padding:24px!important}
+      .admin-shell h2{font-size:21px;margin:0 0 20px;color:#30241e}
+      .admin-shell label{display:block;font-size:14px;font-weight:700;color:#4b3d32;margin:13px 0 5px}
+      .admin-shell input,.admin-shell textarea,.admin-shell select{display:block;width:100%;min-height:44px;padding:11px 13px!important;border:1px solid #d9d0c6!important;border-radius:9px!important;background:#fcfbf9!important;color:#29231f!important;font:15px Arial,sans-serif!important;outline:none}
+      .admin-shell input:focus,.admin-shell textarea:focus,.admin-shell select:focus{border-color:#8b6b53!important;box-shadow:0 0 0 3px #8b6b5320}
+      .admin-shell textarea{min-height:100px;resize:vertical}
+      .admin-shell form button[type="submit"],.admin-shell form button:not([type]){background:#30241e!important;color:#fff!important;border-color:#30241e!important;margin-top:12px}
+      .admin-shell article{padding:17px!important;gap:16px!important;background:#fff!important}
+      .admin-shell article p{margin:6px 0;color:#6b5d52;font-size:14px;overflow-wrap:anywhere}
+      .admin-shell article b{font-size:15px;color:#30241e}
+      .admin-shell article img{width:76px!important;height:94px!important;border-radius:9px}
+      .admin-shell article select{display:inline-block;width:auto;min-width:145px;margin-left:8px}
+      @media(max-width:760px){.admin-shell{padding:12px!important}.admin-shell header{padding:17px;border-radius:13px}.admin-shell section[style*="minmax(280px,380px)"]{grid-template-columns:minmax(0,1fr)!important}.admin-shell nav{width:100%}.admin-shell nav button{flex:1}.admin-shell form{padding:17px!important}.admin-shell article{align-items:flex-start!important}.admin-shell article select{max-width:100%;margin:8px 0 0}.admin-shell article button{padding:9px 12px!important}}
+    `}</style>
     <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h1 style={{letterSpacing:'.2em',fontFamily:'Georgia',fontWeight:400}}>AUREVE <small style={{fontSize:12,letterSpacing:'.1em'}}>ADMIN</small></h1><button style={btn} onClick={logout}>Sign out</button></header>
     <nav style={{display:'flex',gap:10,margin:'22px 0'}}><button style={btn} onClick={()=>setTab('products')}>Products ({products.length})</button><button style={btn} onClick={()=>setTab('orders')}>Orders ({orders.length})</button></nav>
     {error&&<p style={{color:'#a22'}}>{error}</p>}{message&&<p style={{color:'#176b42'}}>{message}</p>}
