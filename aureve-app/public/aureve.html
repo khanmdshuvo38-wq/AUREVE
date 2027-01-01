@@ -100,6 +100,20 @@ footer h2{background:linear-gradient(90deg,#F5F1E8 30%,#c9a86a 50%,#F5F1E8 70%) 
 }
 .zoom{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .zoom.on>.ph{transform:scale(1.9)!important}
+</style><style>
+.atelier-entry{border:1px solid rgba(185,154,104,.8)!important;background:rgba(28,20,15,.24)!important;color:#f5ead8!important;backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 #fff5,0 8px 28px #120b0860;position:relative;overflow:hidden}
+.atelier-entry:before{content:"";position:absolute;inset:-60% auto -60% -45%;width:35%;transform:rotate(18deg);background:linear-gradient(90deg,transparent,#fff6,transparent);transition:left .8s ease}
+.atelier-entry:hover:before{left:120%}.atelier-entry:hover{border-color:#e0c18c!important;box-shadow:0 0 26px #b99a6840,inset 0 1px 0 #fff7}
+.atelier-door-screen{position:fixed;inset:0;z-index:99999;display:grid;grid-template-columns:1fr 1fr;perspective:1400px;background:#130d09}
+.atelier-door{position:relative;overflow:hidden;background:linear-gradient(90deg,#24150f,#4a2d1c 18%,#2d1a12 48%,#533522 52%,#26160f);box-shadow:inset 0 0 60px #0b0706}
+.atelier-door:before{content:"";position:absolute;inset:5%;border:2px solid #b99a6870;box-shadow:inset 0 0 0 8px #1d110b,inset 0 0 0 10px #b99a6840}
+.atelier-door:after{content:"";position:absolute;inset:8% 14%;border:1px solid #b99a6860;background:repeating-linear-gradient(90deg,transparent 0 34px,#0d080522 35px 37px)}
+.atelier-door-left{transform-origin:left center;animation:atelierDoorLeft 1.05s cubic-bezier(.72,0,.22,1) .08s forwards}
+.atelier-door-right{transform-origin:right center;animation:atelierDoorRight 1.05s cubic-bezier(.72,0,.22,1) .08s forwards}
+.atelier-door-knob{position:absolute;z-index:2;top:52%;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff0c8,#b18b4e 55%,#4a321b);box-shadow:0 0 0 4px #b99a6820}
+.atelier-door-left .atelier-door-knob{right:9%}.atelier-door-right .atelier-door-knob{left:9%}
+@keyframes atelierDoorLeft{to{transform:rotateY(-104deg)}}@keyframes atelierDoorRight{to{transform:rotateY(104deg)}}
+@media(prefers-reduced-motion:reduce){.atelier-door-left,.atelier-door-right{animation-duration:.01ms}}
 </style></head><body><div id="root"></div>
 <script id="data" type="application/json">{}</script>
 <script>
@@ -246,6 +260,12 @@ ${p.tag&&html`<span className="glass absolute left-1/2 -translate-x-1/2 top-10 r
   <button aria-label="Buy now" onClick=${()=>sizesOf(p).length?open():add(p,c,undefined,true)} className="mt-3 inline-flex items-center justify-center rounded-full bg-[#35251E] px-4 py-1.5 text-[10px] tracking-[.12em] uppercase text-[#F5F1E8] shadow-sm hover:bg-[#4a3429] active:scale-95 transition-all duration-200">Buy now</button>
  <//>`}
 
+function openAtelier(){
+ const screen=document.createElement('div');screen.className='atelier-door-screen';screen.setAttribute('aria-label','Entering the AUREVE atelier');
+ const left=document.createElement('div');left.className='atelier-door atelier-door-left';const right=document.createElement('div');right.className='atelier-door atelier-door-right';
+ const lk=document.createElement('span');lk.className='atelier-door-knob';const rk=document.createElement('span');rk.className='atelier-door-knob';left.append(lk);right.append(rk);screen.append(left,right);document.body.append(screen);
+ window.setTimeout(()=>{window.top.location.href='/atelier'},850);
+}
 function App(){
  const [databaseProducts,setDatabaseProducts]=useState(null);
  const [databaseError,setDatabaseError]=useState('');
@@ -316,7 +336,7 @@ function App(){
   <nav aria-label="Main" className="glass rounded-full max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 py-2">
    <button onClick=${()=>{setMenu(false);leave();setTimeout(()=>scrollTo(0,0),50)}} className="s text-2xl tracking-[.25em]">AUREVE</button>
    <div className="hidden lg:flex gap-7 text-sm">${nav.map(([t,a])=>html`<button key=${t} onClick=${a} className="relative py-1 after:absolute after:left-0 after:bottom-0 after:h-px after:w-0 hover:after:w-full after:bg-current after:transition-all">${t}</button>`)}</div>
-   <div className="flex items-center"><${Btn} label="Search" onClick=${()=>setPanel('search')}><${I} n="search"/><//><button onClick=${()=>setPanel('track')} className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-3 py-2 mx-1 text-[10px] tracking-[.12em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Track Order</button><a href="/admin" aria-label="Sign in to AUREVE admin dashboard" className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-4 py-2 mx-1 text-[10px] tracking-[.16em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Sign in</a><${Btn} label="Account and wishlist" onClick=${()=>setPanel('account')}><${I} n="user"/><//>
+   <div className="flex items-center"><${Btn} label="Search" onClick=${()=>setPanel('search')}><${I} n="search"/><//><button onClick=${()=>setPanel('track')} className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-3 py-2 mx-1 text-[10px] tracking-[.12em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Track Order</button><button onClick=${openAtelier} className="atelier-entry hidden sm:inline-flex items-center rounded-full px-3 py-2 mx-1 text-[9px] tracking-[.12em] uppercase transition-all">Make Your Own Style</button><a href="/admin" aria-label="Sign in to AUREVE admin dashboard" className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-4 py-2 mx-1 text-[10px] tracking-[.16em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Sign in</a><${Btn} label="Account and wishlist" onClick=${()=>setPanel('account')}><${I} n="user"/><//>
     <${Btn} label=${'Shopping bag, '+bag.length+' items'} onClick=${()=>setPanel('bag')}><${motion.span} key=${bag.length} initial=${{scale:bag.length?1.4:1}} animate=${{scale:1}} className="flex text-sm gap-1"><${I} n="bag"/>${bag.length}<//><//>
     <span className="lg:hidden"><${Btn} label="Menu" onClick=${()=>setMenu(!menu)}><${I} n=${menu?'x':'menu'}/><//></span></div></nav>
   ${menu&&html`<div className="glass lg:hidden rounded-3xl mt-2 p-6 flex flex-col gap-4 s text-3xl"><button onClick=${()=>setPanel('track')} className="text-left border-b border-[#35251E]/15 pb-3">Track Order</button>${nav.map(([t,a])=>html`<button key=${t} onClick=${a} className="text-left">${t}</button>`)}</div>`}
@@ -332,7 +352,7 @@ function App(){
    <p className="s tracking-[.5em] text-xl mb-4">AUREVE</p>
    <h1 className="s text-6xl sm:text-8xl lg:text-9xl leading-[.9]">${d.headline.split(' ').map((t,i)=>html`<span key=${i} className="inline-block overflow-hidden mr-[.25em] pb-1"><${motion.span} className="inline-block" initial=${{y:'110%',rotate:6}} animate=${{y:0,rotate:0}} transition=${{delay:1.7+i*.18,duration:.9,ease:[.22,1,.36,1]}}>${t}<//></span>`)}</h1>
    <p className="s text-2xl my-6">${d.sub}</p>
-   <div className="flex flex-wrap gap-3"><${ExploreMenu} light onChoose=${shop}/><${Magnet} onClick=${()=>go('about')}>Discover AUREVE<//></div>
+   <div className="flex flex-wrap gap-3"><${ExploreMenu} light onChoose=${shop}/><${Magnet} onClick=${()=>go('about')}>Discover AUREVE<//><button onClick=${openAtelier} className="atelier-entry rounded-full h-14 px-6 text-sm tracking-wide transition-all">Make Your Own Style ↗</button></div>
   </div>
   <button onClick=${()=>go('collections')} className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs flex flex-col items-center gap-1">Scroll<${motion.span} className="w-px h-8 bg-white" animate=${{scaleY:[0,1,0]}} transition=${{repeat:Infinity,duration:2}}/></button>
  </section>
