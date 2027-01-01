@@ -1,486 +1,113 @@
+import { useEffect, useState } from 'react';
+import { authClient } from './auth';
 
-import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
+const ADMIN_EMAIL = 'khanshuvokhan185@gmail.com';
+const empty = { name:'', description:'', price:'', category:"Men's Fashion", image_url:'', sizes:'S, M, L, XL', stock:'0' };
 
-const emptyForm = {
-  name: '',
-  description: '',
-  price: '',
-  category: "Men's Fashion",
-  image_url: '',
-  sizes: '',
-  stock: '0'
+async function api(path, token, options={}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type':'application/json', Authorization:`Bearer ${token}`, ...(options.headers||{}) },
+  });
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(data.error || 'Request failed');
+  return data;
 }
 
 export default function App() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [products, setProducts] = useState([])
-  const [editingId, setEditingId] = useState(null)
-  const [message, setMessage] = useState('')
-  const [imageFile, setImageFile] = useState(null)
-  const [preview, setPreview] = useState('')
-  const [uploading, setUploading] = useState(false)
-  const [form, setForm] = useState(emptyForm)
+  const [session,setSession]=useState(null);
+  const [email,setEmail]=useState(ADMIN_EMAIL);
+  const [password,setPassword]=useState('');
+  const [mode,setMode]=useState('login');
+  const [busy,setBusy]=useState(true);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  const [products,setProducts]=useState([]);
+  const [orders,setOrders]=useState([]);
+  const [tab,setTab]=useState('products');
+  const [form,setForm]=useState(empty);
+  const [editing,setEditing]=useState(null);
 
-  async function checkUser(session) {
-    if (!session?.user) {
-      setUser(null)
-      setLoading(false)
-      return
-    }
-
-    const { data } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', session.user.id)
-      .single()
-
-    if (data?.role === 'admin') {
-      setUser(session.user)
-    } else {
-      await supabase.auth.signOut()
-      setUser(null)
-    }
-
-    setLoading(false)
+  useEffect(()=>{ authClient.getSession().then(({data})=>setSession(data?.session||null)).catch(e=>setError(e.message)).finally(()=>setBusy(false)); },[]);
+  const tokenFor=async()=>{ const {data,error}=await authClient.token(); if(error||!data?.token) throw new Error(error?.message||'Could not get admin token'); return data.token; };
+  async function refresh(){
+    const token=await tokenFor();
+    const [p,o]=await Promise.all([api('/api/admin/products',token),api('/api/admin/orders',token)]);
+    setProducts(p.products||[]); setOrders(o.orders||[]);
   }
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      checkUser(data.session)
-    })
-
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => checkUser(session)
-    )
-
-    return () => listener.subscription.unsubscribe()
-  }, [])
-
-  async function login(e) {
-    e.preventDefault()
-    setError('')
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    })
-
-    if (error) {
-      setError(error.message)
-      return
-    }
-
-    await checkUser(data.session)
-  }
-
-  async function loadProducts() {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      setMessage(error.message)
-      return
-    }
-
-    setProducts(data || [])
-  }
-
-  useEffect(() => {
-    if (user) loadProducts()
-  }, [user])
-
-  function updateForm(e) {
-    setForm({ ...form, [e.target.name]: e.target.value })
-  }
-
-  function chooseImage(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    if (!file.type.startsWith('image/')) {
-      setMessage('Please select an image file.')
-      return
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setMessage('Image must be smaller than 5 MB.')
-      return
-    }
-
-    setImageFile(file)
-    setPreview(URL.createObjectURL(file))
-    setMessage('')
-  }
-
-  async function uploadImage() {
-    if (!imageFile) return form.image_url
-
-    const safeName = imageFile.name.replace(/[^a-zA-Z0-9.-]/g, '-')
-    const filePath = `${Date.now()}-${safeName}`
-
-    const { error } = await supabase.storage
-      .from('product-images')
-      .upload(filePath, imageFile, {
-        cacheControl: '3600',
-        upsert: false
-      })
-
-    if (error) throw error
-
-    const { data } = supabase.storage
-      .from('product-images')
-      .getPublicUrl(filePath)
-
-    return data.publicUrl
-  }
-
-  async function saveProduct(e) {
-    e.preventDefault()
-    setUploading(true)
-    setMessage('Saving product...')
-
+  useEffect(()=>{ if(session?.user?.email?.toLowerCase()===ADMIN_EMAIL) refresh().catch(e=>setError(e.message)); },[session]);
+  async function authenticate(e){
+    e.preventDefault(); setError(''); setMessage(''); setBusy(true);
     try {
-      const imageUrl = await uploadImage()
-
-      const product = {
-        name: form.name.trim(),
-        description: form.description,
-        price: Number(form.price),
-        category: form.category,
-        image_url: imageUrl,
-        sizes: form.sizes.split(',').map(s => s.trim()).filter(Boolean),
-        stock: Number(form.stock),
-        active: true
-      }
-
-      const result = editingId
-        ? await supabase.from('products').update(product).eq('id', editingId)
-        : await supabase.from('products').insert([product])
-
-      if (result.error) throw result.error
-
-      setMessage(editingId ? 'Product updated successfully!' : 'Product added successfully!')
-      setEditingId(null)
-      setForm(emptyForm)
-      setImageFile(null)
-      setPreview('')
-      await loadProducts()
-    } catch (error) {
-      setMessage(error.message || 'Something went wrong.')
-    } finally {
-      setUploading(false)
-    }
+      if(email.trim().toLowerCase()!==ADMIN_EMAIL) throw new Error('This email is not authorized as AUREVE admin.');
+      const result=mode==='signup'
+        ? await authClient.signUp.email({email:email.trim(),password,name:'AUREVE Admin'})
+        : await authClient.signIn.email({email:email.trim(),password});
+      if(result.error) throw new Error(result.error.message);
+      if(result.data?.user) setSession({user:result.data.user});
+      setMessage(mode==='signup'?'Account created. Verify your email, then sign in.':'Signed in.');
+      if(mode==='signup') setMode('login');
+      else { const s=await authClient.getSession(); setSession(s.data?.session||null); }
+    } catch(err){setError(err.message||'Authentication failed');}
+    finally{setBusy(false);}
   }
-
-  function editProduct(product) {
-    setEditingId(product.id)
-    setForm({
-      name: product.name || '',
-      description: product.description || '',
-      price: String(product.price ?? ''),
-      category: product.category || "Men's Fashion",
-      image_url: product.image_url || '',
-      sizes: (product.sizes || []).join(', '),
-      stock: String(product.stock ?? 0)
-    })
-    setImageFile(null)
-    setPreview(product.image_url || '')
-    setMessage('')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  async function save(e){
+    e.preventDefault(); setError(''); setMessage('Saving product...');
+    try{
+      const token=await tokenFor();
+      const payload={...form,price:Number(form.price),stock:Number(form.stock),sizes:form.sizes.split(',').map(x=>x.trim()).filter(Boolean),id:editing||undefined,active:true};
+      await api('/api/admin/products',token,{method:editing?'PUT':'POST',body:JSON.stringify(payload)});
+      setForm(empty);setEditing(null);setMessage('Product saved.');await refresh();
+    }catch(err){setError(err.message);}
   }
-
-  function cancelEdit() {
-    setEditingId(null)
-    setForm(emptyForm)
-    setImageFile(null)
-    setPreview('')
-    setMessage('')
+  async function remove(id){
+    if(!window.confirm('Delete this product?')) return;
+    try{const token=await tokenFor();await api('/api/admin/products?id='+encodeURIComponent(id),token,{method:'DELETE'});await refresh();setMessage('Product deleted.');}
+    catch(err){setError(err.message);}
   }
-
-  async function deleteProduct(id) {
-    if (!window.confirm('Are you sure you want to delete this product?')) return
-
-    const { error } = await supabase.from('products').delete().eq('id', id)
-
-    if (error) {
-      setMessage(error.message)
-      return
-    }
-
-    setMessage('Product deleted!')
-    await loadProducts()
+  async function changeStatus(id,status){
+    try{const token=await tokenFor();await api('/api/admin/orders',token,{method:'PATCH',body:JSON.stringify({id,status})});await refresh();setMessage('Order status updated.');}
+    catch(err){setError(err.message);}
   }
-
-  async function logout() {
-    await supabase.auth.signOut()
-    setUser(null)
-  }
-
-  const inputStyle = {
-    width: '100%',
-    padding: 12,
-    margin: '7px 0 16px',
-    boxSizing: 'border-box',
-    border: '1px solid #d8d0c5',
-    borderRadius: 5,
-    background: '#fff'
-  }
-
-  if (loading) return <h2 style={{ padding: 30 }}>Loading...</h2>
-
-  if (window.location.pathname === '/admin') {
-    if (!user) {
-      return (
-        <div style={{
-          maxWidth: 400,
-          margin: '100px auto',
-          padding: 30,
-          fontFamily: 'Arial',
-          background: '#f7f3ed',
-          borderRadius: 10
-        }}>
-          <h1 style={{ letterSpacing: 4 }}>AUREVE</h1>
-          <p>ADMIN LOGIN</p>
-          <form onSubmit={login}>
-            <input
-              type="email"
-              placeholder="Admin Email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              required
-              style={inputStyle}
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              required
-              style={inputStyle}
-            />
-            <button style={{ width: '100%', padding: 13, background: '#29231f', color: 'white', border: 0 }}>
-              LOGIN
-            </button>
-          </form>
-          {error && <p style={{ color: 'red' }}>{error}</p>}
-        </div>
-      )
-    }
-
-    return (
-      <main style={{
-        maxWidth: 1100,
-        margin: 'auto',
-        padding: 25,
-        fontFamily: 'Arial, sans-serif',
-        color: '#29231f'
-      }}>
-        <header style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 15
-        }}>
-          <div>
-            <h1 style={{ letterSpacing: 5 }}>AUREVE</h1>
-            <p>ADMIN DASHBOARD · {user.email}</p>
-          </div>
-          <button onClick={logout} style={{ padding: 12 }}>LOGOUT</button>
-        </header>
-
-        <hr />
-
-        <h2>{editingId ? 'Edit Product' : 'Add New Product'}</h2>
-
-        <form onSubmit={saveProduct}>
-          <label>Product Name</label>
-          <input name="name" value={form.name} onChange={updateForm}
-            placeholder="Product name" required style={inputStyle} />
-
-          <label>Description</label>
-          <textarea name="description" value={form.description}
-            onChange={updateForm} placeholder="Product description"
-            style={inputStyle} />
-
-          <label>Price (BDT)</label>
-          <input name="price" type="number" min="0" step="0.01"
-            value={form.price} onChange={updateForm}
-            placeholder="2500" required style={inputStyle} />
-
-          <label>Category</label>
-          <select name="category" value={form.category}
-            onChange={updateForm} style={inputStyle}>
-            <option>Men's Fashion</option>
-            <option>Women's Fashion</option>
-            <option>Accessories</option>
-          </select>
-
-          <label>Product Image</label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={chooseImage}
-            style={inputStyle}
-          />
-
-          <p style={{ fontSize: 13, color: '#777' }}>
-            Choose an image from your computer. Maximum size: 5 MB.
-          </p>
-
-          {preview && (
-            <div style={{ margin: '12px 0 20px' }}>
-              <p>Image Preview</p>
-              <img
-                src={preview}
-                alt="Product preview"
-                style={{
-                  width: 180,
-                  height: 200,
-                  objectFit: 'cover',
-                  borderRadius: 6,
-                  border: '1px solid #ddd'
-                }}
-              />
-              <br />
-              <button
-                type="button"
-                onClick={() => {
-                  setImageFile(null)
-                  setPreview(form.image_url || '')
-                }}
-                style={{ marginTop: 8, padding: 8 }}
-              >
-                Cancel New Image
-              </button>
-            </div>
-          )}
-
-          <label>Or use an Image URL</label>
-          <input
-            name="image_url"
-            value={form.image_url}
-            onChange={e => {
-              updateForm(e)
-              if (!imageFile) setPreview(e.target.value)
-            }}
-            placeholder="https://..."
-            style={inputStyle}
-          />
-
-          <label>Sizes (comma separated)</label>
-          <input name="sizes" value={form.sizes} onChange={updateForm}
-            placeholder="S, M, L, XL" style={inputStyle} />
-
-          <label>Stock Quantity</label>
-          <input name="stock" type="number" min="0"
-            value={form.stock} onChange={updateForm}
-            style={inputStyle} />
-
-          <button type="submit" disabled={uploading}
-            style={{
-              padding: 14,
-              background: '#29231f',
-              color: 'white',
-              border: 0,
-              cursor: 'pointer'
-            }}>
-            {uploading ? 'SAVING...' : editingId ? 'UPDATE PRODUCT' : 'ADD PRODUCT'}
-          </button>
-
-          {editingId && (
-            <button type="button" onClick={cancelEdit}
-              style={{ padding: 14, marginLeft: 10 }}>
-              CANCEL
-            </button>
-          )}
-        </form>
-
-        {message && <p style={{ marginTop: 15 }}>{message}</p>}
-
-        <hr />
-
-        <h2>All Products ({products.length})</h2>
-
-        {products.length === 0 && <p>No products added yet.</p>}
-
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: 18
-        }}>
-          {products.map(product => (
-            <section key={product.id} style={{
-              border: '1px solid #ddd',
-              padding: 15,
-              background: '#faf8f5',
-              borderRadius: 7
-            }}>
-              {product.image_url && (
-                <img src={product.image_url} alt={product.name}
-                  style={{
-                    width: '100%',
-                    height: 220,
-                    objectFit: 'cover',
-                    borderRadius: 5
-                  }} />
-              )}
-              <h3>{product.name}</h3>
-              <p>৳{product.price} | {product.category}</p>
-              <p>Stock: {product.stock}</p>
-              <p>Sizes: {(product.sizes || []).join(', ') || 'N/A'}</p>
-              <button onClick={() => editProduct(product)}>EDIT</button>
-              <button onClick={() => deleteProduct(product.id)}
-                style={{ marginLeft: 8 }}>DELETE</button>
-            </section>
-          ))}
-        </div>
-      </main>
-    )
-  }
-
-  // Prevent an infinite iframe loop if public/aureve.html is missing.
-  // When the HTML file exists in Vite's public folder, Vite serves it directly.
-  if (window.location.pathname === '/aureve.html') {
-    return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        padding: 24,
-        background: '#F5F1E8',
-        color: '#35251E',
-        fontFamily: 'Arial, sans-serif',
-        textAlign: 'center'
-      }}>
-        <div>
-          <h1 style={{ letterSpacing: 5 }}>AUREVE</h1>
-          <h2>Storefront HTML file not found</h2>
-          <p>Place the file named <b>aureve.html</b> inside <b>aureve-app/public/</b>.</p>
-          <p>Then refresh this page.</p>
-          <a href="/" style={{ color: '#8B7258' }}>Return to home</a>
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <iframe
-      src="/aureve.html"
-      title="AUREVE Store"
-      style={{
-        width: '100%',
-        height: '100vh',
-        border: 'none',
-        display: 'block'
-      }}
-    />
-  )
+  async function logout(){await authClient.signOut();setSession(null);setProducts([]);setOrders([]);}
+  const field={width:'100%',padding:12,border:'1px solid #d8d0c5',borderRadius:6,background:'#fff',margin:'6px 0 14px',boxSizing:'border-box'};
+  const btn={padding:'10px 16px',border:0,borderRadius:5,background:'#30241e',color:'#fff',cursor:'pointer'};
+  if(busy) return <div style={{padding:40,fontFamily:'Arial'}}>Loading AUREVE Admin…</div>;
+  if(!session?.user) return <main style={{minHeight:'100vh',display:'grid',placeItems:'center',background:'#f5f1e8',fontFamily:'Arial',padding:20}}>
+    <form onSubmit={authenticate} style={{width:'min(420px,100%)',background:'#fff',padding:30,borderRadius:12,boxShadow:'0 12px 40px #0001'}}>
+      <h1 style={{letterSpacing:'.2em',fontFamily:'Georgia',fontWeight:400}}>AUREVE</h1><p>Administrator access</p>
+      <label>Email</label><input style={field} type="email" value={email} onChange={e=>setEmail(e.target.value)} required/>
+      <label>Password</label><input style={field} type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/>
+      {error&&<p style={{color:'#a22'}}>{error}</p>}{message&&<p style={{color:'#176b42'}}>{message}</p>}
+      <button style={{...btn,width:'100%'}} disabled={busy}>{mode==='signup'?'Create admin account':'Sign in'}</button>
+      <p style={{fontSize:13,marginTop:18}}>First-time Neon admin? <button type="button" onClick={()=>setMode(mode==='signup'?'login':'signup')} style={{border:0,background:'none',textDecoration:'underline',cursor:'pointer'}}>{mode==='signup'?'Back to sign in':'Create account'}</button></p>
+      <small>Only the authorized AUREVE admin email can access this dashboard.</small>
+    </form>
+  </main>;
+  if(session.user.email?.toLowerCase()!==ADMIN_EMAIL) return <main style={{padding:40}}>Not authorized. <button onClick={logout}>Sign out</button></main>;
+  return <main style={{minHeight:'100vh',background:'#f5f1e8',color:'#2b211c',fontFamily:'Arial',padding:24}}>
+    <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h1 style={{letterSpacing:'.2em',fontFamily:'Georgia',fontWeight:400}}>AUREVE <small style={{fontSize:12,letterSpacing:'.1em'}}>ADMIN</small></h1><button style={btn} onClick={logout}>Sign out</button></header>
+    <nav style={{display:'flex',gap:10,margin:'22px 0'}}><button style={btn} onClick={()=>setTab('products')}>Products ({products.length})</button><button style={btn} onClick={()=>setTab('orders')}>Orders ({orders.length})</button></nav>
+    {error&&<p style={{color:'#a22'}}>{error}</p>}{message&&<p style={{color:'#176b42'}}>{message}</p>}
+    {tab==='products'?<section style={{display:'grid',gridTemplateColumns:'minmax(280px,380px) 1fr',gap:24}}>
+      <form onSubmit={save} style={{background:'#fff',padding:20,borderRadius:10}}>
+        <h2>{editing?'Edit product':'Add product'}</h2>
+        <label>Product name</label><input style={field} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/>
+        <label>Description</label><textarea style={field} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
+        <label>Price (BDT)</label><input style={field} type="number" min="0" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} required/>
+        <label>Category</label><input style={field} value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/>
+        <label>Image URL</label><input style={field} type="url" value={form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})}/>
+        <label>Sizes (comma separated)</label><input style={field} value={form.sizes} onChange={e=>setForm({...form,sizes:e.target.value})}/>
+        <label>Stock</label><input style={field} type="number" min="0" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/>
+        <button style={btn}>{editing?'Update product':'Add product'}</button> {editing&&<button type="button" onClick={()=>{setEditing(null);setForm(empty)}}>Cancel</button>}
+      </form>
+      <div style={{display:'grid',gap:12,alignContent:'start'}}>{products.map(p=><article key={p.id} style={{background:'#fff',padding:14,borderRadius:8,display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
+        {p.image_url&&<img src={p.image_url} alt="" style={{width:72,height:90,objectFit:'cover'}}/>}<div style={{flex:1,minWidth:150}}><b>{p.name}</b><p>৳{Number(p.price).toLocaleString()} · Stock {p.stock} · {p.active?'Active':'Hidden'}</p></div>
+        <button onClick={()=>{setEditing(p.id);setForm({...p,price:String(p.price),sizes:Array.isArray(p.sizes)?p.sizes.join(', '):'',stock:String(p.stock||0)})}}>Edit</button><button onClick={()=>remove(p.id)}>Delete</button>
+      </article>)}</div>
+    </section>:<section style={{display:'grid',gap:12}}>{orders.map(o=><article key={o.id} style={{background:'#fff',padding:16,borderRadius:8}}>
+      <b>Order #{String(o.id).slice(0,8)}</b> · {o.customer_name} · {o.phone}<p>{o.address}</p><p>Total: ৳{Number(o.total_amount??o.total??0).toLocaleString()}</p>
+      <label>Status </label><select value={o.status||'Pending'} onChange={e=>changeStatus(o.id,e.target.value)}>{['Pending','Accepted','Processing','Shipped','Delivered','Cancelled'].map(s=><option key={s}>{s}</option>)}</select>
+    </article>)}</section>}
+  </main>;
 }
