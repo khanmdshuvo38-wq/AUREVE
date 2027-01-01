@@ -25,39 +25,39 @@ function Room() {
     return shape;
   }, []);
   return <group>
-    <mesh position={[0, 2.2, -3.5]}><boxGeometry args={[9, 5.4, 0.25]} /><meshStandardMaterial color="#241914" roughness={0.86} /></mesh>
-    <mesh position={[-4.45, 2.2, 0]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[7, 5.4, 0.25]} /><meshStandardMaterial color="#2d1d16" roughness={0.88} /></mesh>
-    <mesh position={[4.45, 2.2, 0]} rotation={[0, -Math.PI / 2, 0]}><boxGeometry args={[7, 5.4, 0.25]} /><meshStandardMaterial color="#2a1b15" roughness={0.88} /></mesh>
-    <mesh position={[0, -0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[9, 7]} /><meshStandardMaterial color="#30231d" roughness={0.34} /></mesh>
+    <mesh position={[0, 2.2, -3.5]}><boxGeometry args={[9, 5.4, 0.25]} /><meshStandardMaterial color="#9da4a8" metalness={0.88} roughness={0.28} /></mesh>
+    <mesh position={[-4.45, 2.2, 0]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[7, 5.4, 0.25]} /><meshStandardMaterial color="#737d83" metalness={0.9} roughness={0.25} /></mesh>
+    <mesh position={[4.45, 2.2, 0]} rotation={[0, -Math.PI / 2, 0]}><boxGeometry args={[7, 5.4, 0.25]} /><meshStandardMaterial color="#858e93" metalness={0.9} roughness={0.25} /></mesh>
+    <mesh position={[0, -0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[9, 7]} /><meshStandardMaterial color="#aeb5b8" metalness={0.82} roughness={0.24} /></mesh>
     {[-3.8, -2.7, -1.6, 1.6, 2.7, 3.8].map((x) => <group key={x}>
-      <mesh position={[x, 2.2, -3.34]}><boxGeometry args={[0.055, 5.05, 0.055]} /><meshStandardMaterial color="#59402c" roughness={0.45} /></mesh>
+      <mesh position={[x, 2.2, -3.34]}><boxGeometry args={[0.055, 5.05, 0.055]} /><meshStandardMaterial color="#c0c6c8" metalness={0.92} roughness={0.22} /></mesh>
       <BrassLine position={[x + 0.12, 2.2, -3.31]} length={5.05} />
     </group>)}
     {[0.65, 1.55, 2.45, 3.35].map((y) => <mesh key={y} position={[0, y, -3.32]}><boxGeometry args={[8.4, 0.035, 0.035]} /><meshStandardMaterial color="#765b3c" metalness={0.55} /></mesh>)}
-    <mesh position={[-2.85, 1.85, -3.28]}><shapeGeometry args={[mirrorShape]} /><meshStandardMaterial color="#8e765b" metalness={0.68} roughness={0.24} side={THREE.DoubleSide} /></mesh>
-    <mesh position={[-2.85, 1.85, -3.245]}><shapeGeometry args={[mirrorShape]} /><meshBasicMaterial color="#4a514d" side={THREE.DoubleSide} /></mesh>
-    <mesh position={[-2.85, 1.85, -3.22]}><shapeGeometry args={[mirrorShape]} /><meshBasicMaterial color="#9aab9f" transparent opacity={0.12} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[-2.85, 1.85, -3.28]}><shapeGeometry args={[mirrorShape]} /><meshStandardMaterial color="#c8ced0" metalness={0.94} roughness={0.18} side={THREE.DoubleSide} /></mesh>
+    <mesh position={[-2.85, 1.85, -3.245]}><shapeGeometry args={[mirrorShape]} /><meshBasicMaterial color="#657178" side={THREE.DoubleSide} /></mesh>
+    <mesh position={[-2.85, 1.85, -3.22]}><shapeGeometry args={[mirrorShape]} /><meshBasicMaterial color="#dce3e5" transparent opacity={0.12} side={THREE.DoubleSide} /></mesh>
     <BrassLine position={[-2.85, 0.42, -3.2]} length={2.8} />
-    <mesh position={[2.75, 2.15, -3.25]}><boxGeometry args={[1.7, 4.1, 0.08]} /><meshStandardMaterial color="#402b20" roughness={0.38} /></mesh>
-    <mesh position={[2.75, 2.15, -3.19]}><boxGeometry args={[1.55, 3.95, 0.035]} /><meshStandardMaterial color="#5b3c2c" roughness={0.42} /></mesh>
+    <mesh position={[2.75, 2.15, -3.25]}><boxGeometry args={[1.7, 4.1, 0.08]} /><meshStandardMaterial color="#9da6aa" metalness={0.9} roughness={0.22} /></mesh>
+    <mesh position={[2.75, 2.15, -3.19]}><boxGeometry args={[1.55, 3.95, 0.035]} /><meshStandardMaterial color="#727e83" metalness={0.92} roughness={0.2} /></mesh>
     <BrassLine position={[2.75, 4.25, -3.15]} length={1.8} />
-    <mesh position={[0, 4.96, -0.8]}><boxGeometry args={[8.9, 0.12, 6.5]} /><meshStandardMaterial color="#1c1410" roughness={0.9} /></mesh>
-    <mesh position={[0, 4.89, -0.8]}><boxGeometry args={[8.5, 0.025, 6.1]} /><meshStandardMaterial color="#705438" metalness={0.5} roughness={0.35} /></mesh>
+    <mesh position={[0, 4.96, -0.8]}><boxGeometry args={[8.9, 0.12, 6.5]} /><meshStandardMaterial color="#778187" metalness={0.9} roughness={0.26} /></mesh>
+    <mesh position={[0, 4.89, -0.8]}><boxGeometry args={[8.5, 0.025, 6.1]} /><meshStandardMaterial color="#c0c7ca" metalness={0.94} roughness={0.2} /></mesh>
     <BrassLine position={[0, 4.82, -0.8]} rotation={[0, 0, Math.PI / 2]} length={8.5} />
-    <mesh position={[0, -0.08, 0]}><boxGeometry args={[9, 0.18, 7]} /><meshStandardMaterial color="#17110e" roughness={0.42} /></mesh>
+    <mesh position={[0, -0.08, 0]}><boxGeometry args={[9, 0.18, 7]} /><meshStandardMaterial color="#626d73" metalness={0.88} roughness={0.28} /></mesh>
     <group position={[3.95, 0, -1.3]}>
-      {[-0.42, 0, 0.42].map((x) => <mesh key={x} position={[x, 1.8, 0]}><boxGeometry args={[0.24, 3.55, 0.2]} /><meshStandardMaterial color="#4a2926" roughness={0.94} /></mesh>)}
-      <mesh position={[0, 1.8, 0.14]}><boxGeometry args={[1.5, 3.7, 0.06]} /><meshStandardMaterial color="#4b2926" roughness={0.98} /></mesh>
+      {[-0.42, 0, 0.42].map((x) => <mesh key={x} position={[x, 1.8, 0]}><boxGeometry args={[0.24, 3.55, 0.2]} /><meshStandardMaterial color="#9ba4a8" metalness={0.86} roughness={0.3} /></mesh>)}
+      <mesh position={[0, 1.8, 0.14]}><boxGeometry args={[1.5, 3.7, 0.06]} /><meshStandardMaterial color="#747e83" metalness={0.9} roughness={0.24} /></mesh>
     </group>
-    <mesh position={[-3.85, 0.4, 1.5]}><cylinderGeometry args={[0.3, 0.3, 0.8, 32]} /><meshStandardMaterial color="#3c2b22" roughness={0.55} /></mesh>
-    <mesh position={[-3.85, 0.85, 1.5]}><sphereGeometry args={[0.28, 20, 16]} /><meshStandardMaterial color="#5d6747" roughness={0.95} /></mesh>
+    <mesh position={[-3.85, 0.4, 1.5]}><cylinderGeometry args={[0.3, 0.3, 0.8, 32]} /><meshStandardMaterial color="#9ba4a8" metalness={0.86} roughness={0.28} /></mesh>
+    <mesh position={[-3.85, 0.85, 1.5]}><sphereGeometry args={[0.28, 20, 16]} /><meshStandardMaterial color="#9da6aa" metalness={0.8} roughness={0.3} /></mesh>
     <pointLight position={[-2.5, 4.2, 1.8]} intensity={95} distance={8} color="#f4d6a1" />
     <pointLight position={[2.8, 4.2, 0.4]} intensity={85} distance={8} color="#eac58e" />
     <spotLight position={[0, 4.6, 1]} angle={0.55} penumbra={0.7} intensity={95} color="#ffe4bd" castShadow />
   </group>;
 }
 
-function Mannequin({ gender, top, bottom, color }) {
+function Mannequin({ gender, top, bottom, color, modelRotation, autoRotate }) {
   const ref = useRef();
   const feminine = gender === 'Female';
   const skin = '#b99d83';
@@ -66,7 +66,7 @@ function Mannequin({ gender, top, bottom, color }) {
   useFrame((state) => {
     if (ref.current) {
       ref.current.position.y = 0.05 + Math.sin(state.clock.elapsedTime * 1.15) * 0.012;
-      ref.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.34) * 0.025;
+      ref.current.rotation.y = modelRotation + (autoRotate ? state.clock.elapsedTime * 0.8 : 0);
     }
   });
   const limb = (a, b, radius, material, scale = [1,1,1]) => {
@@ -124,13 +124,13 @@ function Mannequin({ gender, top, bottom, color }) {
 
 function Podium() {
   return <group position={[0, 0.04, 0]}>
-    <mesh position={[0, 0.2, 0]} receiveShadow castShadow><cylinderGeometry args={[1.05, 1.1, 0.4, 64]} /><meshStandardMaterial color="#d0c7b8" roughness={0.28} metalness={0.06} /></mesh>
+    <mesh position={[0, 0.2, 0]} receiveShadow castShadow><cylinderGeometry args={[1.05, 1.1, 0.4, 64]} /><meshStandardMaterial color="#aeb6ba" roughness={0.22} metalness={0.86} /></mesh>
     <mesh position={[0, 0.42, 0]}><cylinderGeometry args={[1.055, 1.055, 0.035, 64]} /><meshStandardMaterial color={GOLD} metalness={0.78} roughness={0.24} /></mesh>
-    <mesh position={[0, 0.48, 0]}><cylinderGeometry args={[0.99, 0.99, 0.08, 64]} /><meshStandardMaterial color="#e2d9ca" roughness={0.25} /></mesh>
+    <mesh position={[0, 0.48, 0]}><cylinderGeometry args={[0.99, 0.99, 0.08, 64]} /><meshStandardMaterial color="#d1d7d9" roughness={0.2} metalness={0.82} /></mesh>
   </group>;
 }
 
-function Scene({ gender, autoRotate, preset, setPreset, top, bottom, color }) {
+function Scene({ gender, autoRotate, preset, setPreset, top, bottom, color, modelRotation }) {
   const controls = useRef();
   useEffect(() => {
     const position = presets[preset] || presets.Front;
@@ -146,10 +146,10 @@ function Scene({ gender, autoRotate, preset, setPreset, top, bottom, color }) {
     <ambientLight intensity={0.7} color="#e8d7bd" />
     <Room />
     <Podium />
-    <Mannequin gender={gender} top={top} bottom={bottom} color={color} />
+    <Mannequin gender={gender} top={top} bottom={bottom} color={color} modelRotation={modelRotation} autoRotate={autoRotate} />
     <ContactShadows position={[0, 0.04, 0]} opacity={0.48} scale={5} blur={2.5} far={3} />
     <Environment preset="apartment" />
-    <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.075} enablePan={false} minDistance={3.2} maxDistance={8.2} minPolarAngle={0.75} maxPolarAngle={1.9} autoRotate={autoRotate} autoRotateSpeed={0.65} target={[0, 1.55, 0]} />
+    <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.075} enableRotate={false} enablePan={false} enableZoom minDistance={3.2} maxDistance={8.2} target={[0, 1.55, 0]} />
   </>;
 }
 
@@ -162,7 +162,10 @@ export default function Atelier() {
   const [autoRotate, setAutoRotate] = useState(false);
   const [preset, setPreset] = useState('Front');
   const [webgl, setWebgl] = useState(true);
-  const [mobilePanel, setMobilePanel] = useState(false);\n  const [top, setTop] = useState('Tailored jacket');\n  const [bottom, setBottom] = useState('Classic trousers');\n  const [color, setColor] = useState('#26384b');
+  const [mobilePanel, setMobilePanel] = useState(false);
+  const [modelRotation, setModelRotation] = useState(0);
+  const [dragX, setDragX] = useState(null);
+  const [top, setTop] = useState('Tailored jacket');\n  const [bottom, setBottom] = useState('Classic trousers');\n  const [color, setColor] = useState('#26384b');
   useEffect(() => {
     try {
       const canvas = document.createElement('canvas');
@@ -219,12 +222,12 @@ export default function Atelier() {
       <a href="/" className="atelier-glass" style={{textDecoration:'none'}}>Exit Atelier ↗</a>
     </header>
     <section className="atelier-stage" aria-label="AUREVE three-dimensional fitting room">
-      <div className="atelier-canvas">
+      <div className="atelier-canvas" onPointerDown={e=>{if(e.button===0)setDragX(e.clientX)}} onPointerUp={()=>setDragX(null)} onPointerCancel={()=>setDragX(null)} onPointerLeave={()=>setDragX(null)} onPointerMove={e=>{if(dragX!==null){setModelRotation(v=>v+(e.clientX-dragX)*0.012);setDragX(e.clientX)}}} style={{cursor:dragX!==null?'grabbing':'grab',touchAction:'pan-y'}}>
         {webgl ? <Canvas shadows camera={{ position: presets.Front, fov: 37 }} dpr={[1, 1.6]}>
-          <Suspense fallback={<Loading />}><Scene gender={gender} autoRotate={autoRotate} preset={preset} setPreset={setPreset} top={top} bottom={bottom} color={color} /></Suspense>
+          <Suspense fallback={<Loading />}><Scene gender={gender} autoRotate={autoRotate} preset={preset} setPreset={setPreset} top={top} bottom={bottom} color={color} modelRotation={modelRotation} /></Suspense>
         </Canvas> : <div className="atelier-fallback"><div className="atelier-fallback-card"><p className="atelier-kicker">AUREVE · 2D PREVIEW</p><div className="atelier-2d-figure" role="img" aria-label="2D placeholder mannequin"><span className="atelier-2d-head"/><span className="atelier-2d-neck"/><span className="atelier-2d-arms"/><span className="atelier-2d-body"/><span className="atelier-2d-legs"><i/><i/></span></div><h2>Your fitting room awaits</h2><p>WebGL is unavailable, so this lightweight 2D mannequin preview is shown instead.</p></div></div>}
       </div>
-      <div className="atelier-label"><p>Private fitting room · Phase 01</p><h1>Make Your<br/><i>Own Style.</i></h1><p>Vintage atelier · London</p></div>
+      <div className="atelier-label"><p>STAINLESS STEEL FITTING ROOM · PHASE 01</p><h1>Make Your<br/><i>Own Style.</i></h1><p>BRUSHED STEEL · CHROME · AUREVE</p></div>
       <aside className="atelier-wardrobe" aria-label="Wardrobe selector">
         <h3>Wardrobe rail</h3>
         <div><label htmlFor="at-top">Top</label><select id="at-top" value={top} onChange={e=>setTop(e.target.value)}><option>Tailored jacket</option><option>Classic shirt</option><option>Minimal tee</option><option>No top</option></select></div>
@@ -236,10 +239,10 @@ export default function Atelier() {
         {Object.keys(presets).map(name => <button key={name} className="atelier-glass" aria-pressed={preset === name} onClick={() => setPreset(name)}>{name}</button>)}
         <button className="atelier-glass" aria-pressed={autoRotate} onClick={() => setAutoRotate(v => !v)}>{autoRotate ? 'Pause turn' : 'Auto rotate'}</button>
       </div>
-      <div className="atelier-bottom"><div className="atelier-note">DRAG TO ROTATE · SCROLL TO ZOOM<br/>ANATOMICAL 3D PREVIEW · WARDROBE SELECTOR</div><div className="atelier-kicker">AUREVE / ATELIER 001</div></div>
+      <div className="atelier-bottom"><div className="atelier-note">DRAG TO ROTATE PERSON · SCROLL TO ZOOM<br/>ANATOMICAL 3D PREVIEW · WARDROBE SELECTOR</div><div className="atelier-kicker">AUREVE / ATELIER 001</div></div>
       <div className={`atelier-sheet ${mobilePanel ? 'open' : ''}`}>
         <button onClick={() => setMobilePanel(v => !v)} className="atelier-glass" style={{width:'100%'}} aria-expanded={mobilePanel}>Phase 01 · Room & Model {mobilePanel ? '−' : '+'}</button>
-        {mobilePanel && <p style={{fontSize:11,lineHeight:1.8,color:'#c9b99f',marginTop:12}}>The wardrobe and outfit builder arrive in Phase 02. Your mannequin can already be rotated, zoomed and viewed from preset angles.</p>}
+        {mobilePanel && <p style={{fontSize:11,lineHeight:1.8,color:'#c9b99f',marginTop:12}}>Drag left or right to rotate only the person through a full 360°. The steel room stays fixed. Scroll to zoom.</p>}
       </div>
     </section>
   </main>;
