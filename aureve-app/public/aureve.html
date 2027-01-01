@@ -28,7 +28,6 @@ html, body {
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/framer-motion@11.11.17/dist/framer-motion.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -141,20 +140,18 @@ function Checkout({d,bag}){
   if(!f.name.trim()||!f.phone.trim()||!f.addr.trim()||(num&&!f.trx.trim()))return setErr('সব তথ্য পূরণ করুন।');
   if(!/^(\+?88)?01[3-9]\d{8}$/.test(f.phone.replace(/[\s-]/g,'')))return setErr('সঠিক বাংলাদেশি মোবাইল নম্বর দিন।');
   if(!bag.length)return setErr('আপনার ব্যাগ খালি।');
-  const cfg=window.parent&&window.parent.AUREVE_SUPABASE_CONFIG;
-  if(!cfg?.url||!cfg?.key||!window.supabase?.createClient)return setErr('অর্ডার নেওয়া যাচ্ছে না: Supabase connection পাওয়া যায়নি।');
   setErr('');setBusy(true);
   try{
-   const client=window.supabase.createClient(cfg.url,cfg.key);
    const payload={
     customer_name:f.name.trim(),phone:f.phone.trim(),address:f.addr.trim(),
     items:bag.map(p=>({product_id:p.id,product_name:p.n,quantity:1,price:num_(p.price)||null,size:p.size||'',colour:colourName(p.sw),image_url:p.img||''})),
-    total_amount:total,payment_method:m,transaction_id:f.trx.trim()||null,status:'Pending'
+    total_amount:total,payment_method:m,transaction_id:f.trx.trim()||null
    };
-   const {error}=await client.from('orders').insert(payload);
-   if(error)throw error;
+   const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'Database error');
    setSuccess('আপনার অর্ডার সফলভাবে গ্রহণ করা হয়েছে! Order status: Pending.');
-  }catch(e){console.error('AUREVE order submission failed:',e);setErr('অর্ডার জমা হয়নি: '+(e.message||'Database error')+'। Supabase SQL setup সম্পন্ন হয়েছে কি না দেখুন।');}
+  }catch(e){console.error('AUREVE order submission failed:',e);setErr('অর্ডার জমা হয়নি: '+(e.message||'Database error'));}
   finally{setBusy(false);}
  };
  return html`<div className="mt-5 space-y-3"><p className="s text-2xl">Total: ${total?'৳ '+total.toLocaleString('en-IN'):'to be confirmed'}</p>
@@ -214,40 +211,29 @@ function App(){
  const [databaseError,setDatabaseError]=useState('');
  useEffect(()=>{
    let alive=true;
-   let client=null;
    const load=async()=>{
      try{
-       const cfg=window.parent && window.parent.AUREVE_SUPABASE_CONFIG;
-       if(!cfg?.url || !cfg?.key || !window.supabase?.createClient){
-         if(alive) setDatabaseError('Supabase config or library not available; showing demo catalogue.');
-         return;
-       }
-       if(!client) client=window.supabase.createClient(cfg.url,cfg.key);
-       const {data,error}=await client.from('products').select('*').eq('active',true).order('created_at',{ascending:false});
-       if(error) throw error;
-       const mapped=(data||[]).map((row)=>{
-         const category=String(row.category||'Men\'s Fashion');
+       const response=await fetch('/api/products');
+       const result=await response.json().catch(()=>({}));
+       if(!response.ok) throw new Error(result.error||'Could not load products');
+       const mapped=(result.products||[]).map((row)=>{
+         const category=String(row.category||"Men's Fashion");
          const gender=category.toLowerCase().includes('women')?'Women':category.toLowerCase().includes('accessor')?'All':'Men';
          const rawColors=Array.isArray(row.colors)?row.colors:[];
          const palette=rawColors.map(x=>typeof x==='string'?x:(x.hex||x.color||'#D6C4A1')).filter(Boolean);
          return {
-           id:row.id,
-           n:row.name||'Untitled Product',
-           c:category.toLowerCase().includes('accessor')?'Accessories':category.toLowerCase().includes('women')?'Women\'s edit':'Men\'s edit',
-           g:gender,
-           col:palette.length?palette:['#D6C4A1','#E8DFD0','#171715'],
-           img:row.image_url||'',
-           alt:row.image_url||'',
-           price:row.price,
-           description:row.description||'',
-           sizes:Array.isArray(row.sizes)?row.sizes.join(', '):(row.sizes||''),
+           id:row.id,n:row.name||'Untitled Product',
+           c:category.toLowerCase().includes('accessor')?'Accessories':category.toLowerCase().includes('women')?"Women's edit":"Men's edit",
+           g:gender,col:palette.length?palette:['#D6C4A1','#E8DFD0','#171715'],
+           img:row.image_url||'',alt:row.image_url||'',price:row.price,
+           description:row.description||'',sizes:Array.isArray(row.sizes)?row.sizes.join(', '):(row.sizes||''),
            tag:'',status:'Active',stock:row.stock||0
          };
        });
-       if(alive) setDatabaseProducts(mapped);
+       if(alive) { setDatabaseProducts(mapped); setDatabaseError(''); }
      }catch(err){
-       console.error('AUREVE Supabase product loading error:',err);
-       if(alive) setDatabaseError(err.message||'Could not load products from Supabase.');
+       console.error('AUREVE product loading error:',err);
+       if(alive) setDatabaseError(err.message||'Could not load products.');
      }
    };
    load();
