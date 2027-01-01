@@ -5,10 +5,10 @@ import * as THREE from 'three';
 
 const GOLD = '#b99a68';
 const presets = {
-  Front: [0, 1.55, 5.2],
-  Side: [5.2, 1.55, 0],
-  Back: [0, 1.55, -5.2],
-  Detail: [0.2, 2.3, 3.1],
+  Front: [0, 2.0, 8.0],
+  Side: [8.0, 2.0, 0],
+  Back: [0, 2.0, -8.0],
+  Detail: [0.2, 2.5, 4.8],
 };
 
 function BrassLine({ position, rotation = [0, 0, 0], length = 3 }) {
@@ -59,7 +59,7 @@ function Room() {
 
 const HUMAN_MODEL_URL = 'https://cdn.mint.gg/owned-artifacts/9cac30e546625e245083cfa106f9b263fbd166582b8c48ba0afaa549f6f3f3cc';
 
-function Mannequin({ modelRotation, autoRotate }) {
+function Mannequin({ modelRotation, autoRotate, topStyle, bottomStyle, clothColor }) {
   const ref = useRef();
   const { scene } = useGLTF(HUMAN_MODEL_URL);
   const human = useMemo(() => {
@@ -72,6 +72,44 @@ function Mannequin({ modelRotation, autoRotate }) {
     });
     return clone;
   }, [scene]);
+  const bounds = useMemo(() => new THREE.Box3().setFromObject(human), [human]);
+  const dimensions = useMemo(() => bounds.getSize(new THREE.Vector3()), [bounds]);
+  const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
+  const clothing = useMemo(() => {
+    const group = new THREE.Group();
+    const h = dimensions.y || 3.5;
+    const w = dimensions.x || 1;
+    const d = dimensions.z || w * 0.55;
+    const skinTop = bounds.min.y + h * 0.78;
+    const waist = bounds.min.y + h * 0.51;
+    const legStart = bounds.min.y + h * 0.49;
+    const ankle = bounds.min.y + h * 0.04;
+    const fabric = new THREE.MeshStandardMaterial({ color: clothColor, roughness: 0.82, metalness: 0.02 });
+    const seam = new THREE.MeshStandardMaterial({ color: '#17191d', roughness: 0.9 });
+    if (topStyle !== 'None') {
+      const topHeight = skinTop - waist;
+      const topMesh = new THREE.Mesh(new THREE.CylinderGeometry(w * (topStyle === 'Overshirt' ? 0.205 : 0.18), w * 0.145, topHeight, 24, 1, false), fabric);
+      topMesh.position.set(center.x, (skinTop + waist) / 2, center.z);
+      topMesh.scale.z = Math.max(0.65, d / Math.max(w, 0.01));
+      topMesh.castShadow = true;
+      group.add(topMesh);
+      if (topStyle === 'Tailored jacket' || topStyle === 'Overshirt') {
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.035, topHeight * 0.72, d * 0.04), seam);
+        lapel.position.set(center.x, (skinTop + waist) / 2, center.z + d * 0.49);
+        group.add(lapel);
+      }
+    }
+    if (bottomStyle !== 'None') {
+      const pantHeight = legStart - ankle;
+      [-1, 1].forEach((side) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.072, w * 0.052, pantHeight, 18), fabric);
+        leg.position.set(center.x + side * w * 0.105, (legStart + ankle) / 2, center.z);
+        leg.castShadow = true;
+        group.add(leg);
+      });
+    }
+    return group;
+  }, [bounds, center, dimensions, topStyle, bottomStyle, clothColor]);
 
   useFrame((state) => {
     if (!ref.current) return;
@@ -80,6 +118,7 @@ function Mannequin({ modelRotation, autoRotate }) {
 
   return <group ref={ref} position={[0, 0.53, 0]}>
     <primitive object={human} />
+    <primitive object={clothing} />
   </group>;
 }
 useGLTF.preload(HUMAN_MODEL_URL);
@@ -92,13 +131,13 @@ function Podium() {
   </group>;
 }
 
-function Scene({ autoRotate, preset, modelRotation }) {
+function Scene({ autoRotate, preset, modelRotation, topStyle, bottomStyle, clothColor }) {
   const controls = useRef();
   useEffect(() => {
     const position = presets[preset] || presets.Front;
     if (controls.current) {
       controls.current.object.position.set(...position);
-      controls.current.target.set(0, preset === 'Detail' ? 2.05 : 1.55, 0);
+      controls.current.target.set(0, 1.85, 0);
       controls.current.update();
     }
   }, [preset]);
@@ -108,10 +147,10 @@ function Scene({ autoRotate, preset, modelRotation }) {
     <ambientLight intensity={0.7} color="#e8d7bd" />
     <Room />
     <Podium />
-    <Mannequin modelRotation={modelRotation} autoRotate={autoRotate} />
+    <Mannequin modelRotation={modelRotation} autoRotate={autoRotate} topStyle={topStyle} bottomStyle={bottomStyle} clothColor={clothColor} />
     <ContactShadows position={[0, 0.04, 0]} opacity={0.48} scale={5} blur={2.5} far={3} />
     <Environment preset="apartment" />
-    <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.075} enableRotate={false} enablePan={false} enableZoom minDistance={3.2} maxDistance={8.2} target={[0, 1.55, 0]} />
+    <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.075} enableRotate={false} enablePan={false} enableZoom minDistance={3.2} maxDistance={8.2} target={[0, 1.85, 0]} />
   </>;
 }
 
@@ -125,6 +164,9 @@ export default function Atelier() {
   const [webgl, setWebgl] = useState(true);
   const [mobilePanel, setMobilePanel] = useState(false);
   const [modelRotation, setModelRotation] = useState(0);
+  const [topStyle, setTopStyle] = useState('Tailored jacket');
+  const [bottomStyle, setBottomStyle] = useState('Classic trousers');
+  const [clothColor, setClothColor] = useState('#26384b');
   const [dragX, setDragX] = useState(null);
   useEffect(() => {
     try {
@@ -148,7 +190,7 @@ export default function Atelier() {
       .atelier-label h1{font:400 clamp(30px,4vw,54px)/.95 'Cormorant Garamond',Georgia,serif;letter-spacing:-.02em;margin:12px 0;color:#f0e6d6}
       .atelier-label p{font-size:10px;letter-spacing:.18em;color:#c9b99f;text-transform:uppercase}
       .atelier-controls{position:absolute;right:clamp(18px,4vw,54px);top:28px;display:flex;gap:8px;z-index:3;flex-wrap:wrap;justify-content:flex-end;max-width:48%}
-      .atelier-bottom{position:absolute;left:clamp(18px,4vw,54px);right:clamp(18px,4vw,54px);bottom:24px;z-index:3;display:flex;align-items:end;justify-content:space-between;gap:16px;pointer-events:none}
+      .atelier-wardrobe{position:absolute;z-index:3;right:clamp(18px,4vw,54px);bottom:92px;width:220px;padding:16px;border:1px solid #bfc7ca70;border-radius:16px;background:#172024d9;backdrop-filter:blur(18px);box-shadow:0 16px 40px #0006}.atelier-wardrobe h3{font:24px 'Cormorant Garamond',Georgia,serif;margin:0 0 10px;color:#edf1f2}.atelier-wardrobe label{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#c1cbd0;margin:10px 0 6px}.atelier-wardrobe select{width:100%;padding:10px;background:#263238;color:#f1f3f4;border:1px solid #829096;border-radius:8px;font:11px Manrope}.atelier-swatches{display:flex;gap:9px;margin-top:11px}.atelier-swatch{width:22px;height:22px;border-radius:50%;border:1px solid #ffffff80;cursor:pointer}.atelier-swatch[aria-pressed=true]{outline:2px solid #e8eff1;outline-offset:3px}.atelier-bottom{position:absolute;left:clamp(18px,4vw,54px);right:clamp(18px,4vw,54px);bottom:24px;z-index:3;display:flex;align-items:end;justify-content:space-between;gap:16px;pointer-events:none}
       .atelier-bottom>*{pointer-events:auto}
       .atelier-note{font-size:10px;letter-spacing:.13em;color:#bba98f;line-height:1.8}
       .atelier-sheet{display:none}
@@ -165,7 +207,7 @@ export default function Atelier() {
       .atelier-2d-legs{display:flex;gap:9px;margin-top:-1px}
       .atelier-2d-legs span{width:31px;height:82px;border-radius:4px 4px 9px 9px;background:linear-gradient(90deg,#897966,#d2c3ad,#897966)}
       .atelier-fallback-card h2{font:36px 'Cormorant Garamond';margin:0 0 10px;color:#eadcc7}
-      @media(max-width:760px){.atelier-top{height:62px}.atelier-brand{font-size:23px}.atelier-stage{height:calc(100svh - 62px);min-height:520px}.atelier-label{top:18px}.atelier-label h1{font-size:34px}.atelier-controls{top:auto;bottom:118px;left:12px;right:12px;max-width:none;justify-content:center}.atelier-controls .atelier-glass{padding:9px 11px;font-size:9px}.atelier-bottom{left:16px;right:16px;bottom:18px;align-items:end}.atelier-note{font-size:9px;max-width:190px}.atelier-sheet{display:block;position:absolute;bottom:0;left:0;right:0;z-index:4;padding:14px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#211813e8,#17110ff7);border-top:1px solid #b99a6855;border-radius:22px 22px 0 0;transform:translateY(calc(100% - 54px));transition:transform .4s}.atelier-sheet.open{transform:translateY(0)}.atelier-sheet button{color:#eadcc7}.atelier-bottom{bottom:72px}.atelier-label p{font-size:8px}}
+      @media(max-width:760px){.atelier-wardrobe{left:12px;right:12px;bottom:162px;width:auto;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.atelier-wardrobe h3{grid-column:1/-1;font-size:20px;margin-bottom:0}.atelier-wardrobe label{margin:6px 0}.atelier-swatches{grid-column:1/-1}.atelier-top{height:62px}.atelier-brand{font-size:23px}.atelier-stage{height:calc(100svh - 62px);min-height:520px}.atelier-label{top:18px}.atelier-label h1{font-size:34px}.atelier-controls{top:auto;bottom:118px;left:12px;right:12px;max-width:none;justify-content:center}.atelier-controls .atelier-glass{padding:9px 11px;font-size:9px}.atelier-bottom{left:16px;right:16px;bottom:18px;align-items:end}.atelier-note{font-size:9px;max-width:190px}.atelier-sheet{display:block;position:absolute;bottom:0;left:0;right:0;z-index:4;padding:14px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#211813e8,#17110ff7);border-top:1px solid #b99a6855;border-radius:22px 22px 0 0;transform:translateY(calc(100% - 54px));transition:transform .4s}.atelier-sheet.open{transform:translateY(0)}.atelier-sheet button{color:#eadcc7}.atelier-bottom{bottom:72px}.atelier-label p{font-size:8px}}
       @media(prefers-reduced-motion:reduce){.atelier-glass,.atelier-sheet{transition:none}}
     `}</style>
     <header className="atelier-top">
@@ -176,7 +218,7 @@ export default function Atelier() {
     <section className="atelier-stage" aria-label="AUREVE three-dimensional fitting room">
       <div className="atelier-canvas" onPointerDown={e=>{if(e.button===0)setDragX(e.clientX)}} onPointerUp={()=>setDragX(null)} onPointerCancel={()=>setDragX(null)} onPointerLeave={()=>setDragX(null)} onPointerMove={e=>{if(dragX!==null){setModelRotation(v=>v+(e.clientX-dragX)*0.012);setDragX(e.clientX)}}} style={{cursor:dragX!==null?'grabbing':'grab',touchAction:'pan-y'}}>
         {webgl ? <Canvas shadows camera={{ position: presets.Front, fov: 37 }} dpr={[1, 1.6]}>
-          <Suspense fallback={<Loading />}><Scene autoRotate={autoRotate} preset={preset} modelRotation={modelRotation} /></Suspense>
+          <Suspense fallback={<Loading />}><Scene autoRotate={autoRotate} preset={preset} modelRotation={modelRotation} topStyle={topStyle} bottomStyle={bottomStyle} clothColor={clothColor} /></Suspense>
         </Canvas> : <div className="atelier-fallback"><div className="atelier-fallback-card"><p className="atelier-kicker">AUREVE · 2D PREVIEW</p><div className="atelier-2d-figure" role="img" aria-label="2D placeholder mannequin"><span className="atelier-2d-head"/><span className="atelier-2d-neck"/><span className="atelier-2d-arms"/><span className="atelier-2d-body"/><span className="atelier-2d-legs"><i/><i/></span></div><h2>Your fitting room awaits</h2><p>WebGL is unavailable, so this lightweight 2D mannequin preview is shown instead.</p></div></div>}
       </div>
       <div className="atelier-label"><p>STAINLESS STEEL FITTING ROOM · REAL HUMAN MODEL</p><h1>Make Your<br/><i>Own Style.</i></h1><p>REALISTIC MUSCULAR HUMAN · AUREVE</p></div>
@@ -184,6 +226,12 @@ export default function Atelier() {
         {Object.keys(presets).map(name => <button key={name} className="atelier-glass" aria-pressed={preset === name} onClick={() => setPreset(name)}>{name}</button>)}
         <button className="atelier-glass" aria-pressed={autoRotate} onClick={() => setAutoRotate(v => !v)}>{autoRotate ? 'Pause turn' : 'Auto rotate'}</button>
       </div>
+      <aside className="atelier-wardrobe" aria-label="Choose your outfit">
+        <h3>Wardrobe</h3>
+        <label>Top</label><select value={topStyle} onChange={e=>setTopStyle(e.target.value)}><option>Tailored jacket</option><option>Classic shirt</option><option>Minimal tee</option><option>Overshirt</option><option>None</option></select>
+        <label>Bottom</label><select value={bottomStyle} onChange={e=>setBottomStyle(e.target.value)}><option>Classic trousers</option><option>None</option></select>
+        <div className="atelier-swatches">{['#26384b','#17191d','#eee9df','#6c756f','#6b3e32'].map(c=><button key={c} className="atelier-swatch" style={{background:c}} aria-label={'Fabric colour '+c} aria-pressed={clothColor===c} onClick={()=>setClothColor(c)} />)}</div>
+      </aside>
       <div className="atelier-bottom"><div className="atelier-note">DRAG TO ROTATE PERSON · SCROLL TO ZOOM<br/>REALISTIC 3D HUMAN MODEL · 360° ROTATION</div><div className="atelier-kicker">AUREVE / ATELIER 001</div></div>
       <div className={`atelier-sheet ${mobilePanel ? 'open' : ''}`}>
         <button onClick={() => setMobilePanel(v => !v)} className="atelier-glass" style={{width:'100%'}} aria-expanded={mobilePanel}>Phase 01 · Room & Model {mobilePanel ? '−' : '+'}</button>
