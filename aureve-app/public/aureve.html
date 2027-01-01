@@ -239,13 +239,11 @@ function Card({p,wish,toggle,add,open}){
    <div role="button" tabIndex="0" aria-label=${'View '+p.n} onClick=${open} onKeyDown=${e=>e.key==='Enter'&&open()} className="cursor-pointer absolute inset-0 overflow-hidden transition duration-700 group-hover:scale-105" style=${art('',c,'#2a201b')}><img src=${cardImage||''} alt=${p.n} loading="lazy" decoding="async" className="w-full h-full object-cover" onError=${e=>{e.currentTarget.style.display='none'}}/></div>
    <div className="ph pointer-events-none absolute inset-0 opacity-0 transition duration-700 group-hover:opacity-100" style=${art(cardImage,'#E8DFD0',c)}/>
    <button aria-label=${(wish?'Remove from':'Add to')+' wishlist'} aria-pressed=${wish} onClick=${toggle} className="glass absolute right-3 bottom-16 rounded-full p-2"><${I} n="heart" fill=${wish}/></button>
-   <div className="absolute right-3 bottom-3 flex items-center gap-2">
-    <button aria-label="Add to cart" title="Add to cart" onClick=${()=>add(p,c)} className="glass grid place-items-center w-10 h-10 rounded-full text-[#35251E] shadow-md hover:bg-white hover:scale-110 active:scale-95 transition-all duration-300"><svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg></button>
-    <button aria-label="Buy now" title="Buy now" onClick=${()=>sizesOf(p).length?open():add(p,c,undefined,true)} className="glass grid place-items-center w-10 h-10 rounded-full bg-[#F5F1E8]/95 text-[#35251E] shadow-md hover:bg-white hover:scale-110 active:scale-95 transition-all duration-300"><svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
-   </div>${p.tag&&html`<span className="glass absolute left-1/2 -translate-x-1/2 top-10 rounded-full px-3 py-1 text-xs whitespace-nowrap">${p.tag}</span>`}
+${p.tag&&html`<span className="glass absolute left-1/2 -translate-x-1/2 top-10 rounded-full px-3 py-1 text-xs whitespace-nowrap">${p.tag}</span>`}
   </div>
   <h3 className="s text-xl sm:text-2xl mt-4 leading-tight"><button className="text-left" onClick=${open}>${p.n}</button></h3><p className="text-sm text-[#35251E]/70">${price(p)}</p>
   <div className="flex gap-2 mt-2">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+colourName(h)} title=${colourName(h)} aria-pressed=${i===k} onClick=${()=>setK(i)} className=${'w-5 h-5 rounded-full border border-black/20 '+(i===k?'ring-1 ring-offset-2 ring-[#35251E]':'')} style=${{background:h}}/>`)}</div>
+  <button aria-label="Buy now" onClick=${()=>sizesOf(p).length?open():add(p,c,undefined,true)} className="mt-3 inline-flex items-center justify-center rounded-full bg-[#35251E] px-4 py-1.5 text-[10px] tracking-[.12em] uppercase text-[#F5F1E8] shadow-sm hover:bg-[#4a3429] active:scale-95 transition-all duration-200">Buy now</button>
  <//>`}
 
 function App(){
