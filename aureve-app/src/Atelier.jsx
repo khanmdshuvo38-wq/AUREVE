@@ -21,12 +21,12 @@ async function makeImageData(file) {
     img.onerror = () => reject(new Error('Could not open this image.'));
     img.src = source;
   });
-  const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+  const scale = Math.min(1, 1024 / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.78);
+  return canvas.toDataURL('image/jpeg', 0.72);
 }
 
 export default function Atelier() {
@@ -84,11 +84,11 @@ export default function Atelier() {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return setError('Camera is still starting. Try again in a moment.');
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1200 / Math.max(video.videoWidth, video.videoHeight));
+    const scale = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-    setPhoto(canvas.toDataURL('image/jpeg', 0.82));
+    setPhoto(canvas.toDataURL('image/jpeg', 0.72));
     setPhotoName('Camera photo');
     setResult('');
     setStyleNote('');
@@ -121,10 +121,21 @@ export default function Atelier() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ personImage: photo, garmentImage })
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'AI fitting could not be completed.');
-      setResult(data.imageUrl);
-      setStyleNote(data.styleNote || 'Your try-on image is ready. Check the colour in natural daylight too; screens and lighting can change how shades appear.');
+      const job = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(job.error || 'AI fitting could not be started.');
+      for (let attempt = 0; attempt < 150; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const statusResponse = await fetch('/api/try-on?predictionId=' + encodeURIComponent(job.predictionId) + '&stylePredictionId=' + encodeURIComponent(job.stylePredictionId || ''));
+        const status = await statusResponse.json().catch(() => ({}));
+        if (!statusResponse.ok) throw new Error(status.error || 'Could not check the AI fitting status.');
+        if (status.error) throw new Error(status.error);
+        if (status.done) {
+          setResult(status.imageUrl);
+          setStyleNote(status.styleNote || 'The AI preview is ready. Check the colour in natural daylight too; screens and lighting can change how shades appear.');
+          return;
+        }
+      }
+      throw new Error('This fitting is taking longer than expected. Please try again in a moment.');
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.');
     } finally { setBusy(false); }
@@ -188,7 +199,7 @@ export default function Atelier() {
           {cameraOn ? <video ref={videoRef} autoPlay playsInline muted/> : photo ? <img src={photo} alt="Your selected fitting photo"/> : <div className="tryon-placeholder"><div className="symbol">A</div><div className="tryon-kicker">YOUR PHOTO GOES HERE</div><p>Stand facing the camera with your outfit visible from shoulders to feet.</p></div>}
         </div>
         {photoName && <p className="tryon-sub" style={{margin:'9px 0 0'}}>Selected: {photoName}</p>}
-        <label className="tryon-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I agree to send my photo and the selected product image to fal.ai for AI processing. Images may be processed by the provider; do not upload someone else's photo without permission.</span></label>
+        <label className="tryon-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I agree to send my photo and the selected product image to Replicate for AI processing. Images may be processed by the provider; do not upload someone else's photo without permission.</span></label>
         {error && <div className="tryon-error">{error}</div>}
         <button className="tryon-btn primary" style={{width:'100%',marginTop:16,padding:14}} onClick={generateTryOn} disabled={busy || !photo || !selectedProduct}>{busy?'Creating your AI fitting…':'✦ Generate my try-on'}</button>
         {busy && <div className="tryon-loading">AI IS PREPARING YOUR LOOK · PLEASE WAIT</div>}
