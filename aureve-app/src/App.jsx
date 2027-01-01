@@ -56,7 +56,20 @@ export default function App() {
         if(mode==='signup') setMode('verify');
         else { const s=await authClient.getSession(); setSession(s.data?.session||null); }
       }
-    } catch(err){setError(err.message||'Authentication failed');}
+    } catch(err){
+      const authError=err.message||'Authentication failed';
+      if(mode==='login' && /email.*verif|verif.*email/i.test(authError)){
+        setMode('verify');
+        try {
+          const sent=await authClient.emailOtp.sendVerificationOtp({email:email.trim(),type:'email-verification'});
+          if(sent.error) throw new Error(sent.error.message);
+          setMessage('Email verification is required. A fresh verification code has been sent. Check Inbox and Spam.');
+          setError('');
+        } catch(sendError) {
+          setError(authError+' — Could not resend code: '+(sendError.message||'Please use Resend verification code.'));
+        }
+      } else setError(authError);
+    }
     finally{setBusy(false);}
   }
   async function save(e){
