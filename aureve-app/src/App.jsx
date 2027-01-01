@@ -44,7 +44,7 @@ export default function App() {
         ? await authClient.signUp.email({email:email.trim(),password,name:'AUREVE Admin'})
         : await authClient.signIn.email({email:email.trim(),password});
       if(result.error) throw new Error(result.error.message);
-      if(result.data?.user) setSession({user:result.data.user});
+      if(mode!=='signup' && result.data?.user) setSession({user:result.data.user});
       setMessage(mode==='signup'?'Account created. Verify your email, then sign in.':'Signed in.');
       if(mode==='signup') setMode('login');
       else { const s=await authClient.getSession(); setSession(s.data?.session||null); }
