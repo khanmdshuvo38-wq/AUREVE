@@ -165,7 +165,9 @@ export default function Atelier() {
   const [mobilePanel, setMobilePanel] = useState(false);
   const [modelRotation, setModelRotation] = useState(0);
   const [dragX, setDragX] = useState(null);
-  const [top, setTop] = useState('Tailored jacket');\n  const [bottom, setBottom] = useState('Classic trousers');\n  const [color, setColor] = useState('#26384b');
+  const [top, setTop] = useState('Tailored jacket');
+  const [bottom, setBottom] = useState('Classic trousers');
+  const [color, setColor] = useState('#26384b');
   useEffect(() => {
     try {
       const canvas = document.createElement('canvas');
