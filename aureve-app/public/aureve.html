@@ -133,11 +133,16 @@ function Detail({p,add,close}){
    <div className="flex flex-wrap gap-2 my-6">${sizesOf(p).map(x=>html`<button key=${x} aria-pressed=${x===z} onClick=${()=>{setZ(x);setErr('')}} className=${'w-14 h-12 rounded-full border border-[#35251E]/40 text-sm '+(x===z?'bg-[#35251E] text-[#F5F1E8]':'')}>${x}</button>`)}</div>
    <p role="alert" className="text-sm mb-3">${err}</p><div className="flex flex-wrap gap-3"><button className="rounded-full border border-[#35251E] px-8 py-4 text-sm" onClick=${()=>buy(false)}>Add to cart</button><button className=${solid} onClick=${()=>buy(true)}>Buy now</button></div></div></div></section>`}
 
+function TrackOrder(){
+ const [orderId,setOrderId]=useState(''),[phone,setPhone]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const lookup=async()=>{setBusy(true);setError('');setResult(null);try{const r=await fetch('/api/orders?order_id='+encodeURIComponent(orderId.trim())+'&phone='+encodeURIComponent(phone.trim()));const j=await r.json();if(!r.ok)throw new Error(j.error||'Order not found');setResult(j.order)}catch(e){setError(e.message)}finally{setBusy(false)}};
+ return html`<div className="space-y-3"><h2 className="s text-3xl">Track your order</h2><p className="text-sm text-[#6b5d52]">No account needed. Enter the Order ID and phone number used at checkout.</p><input className=${inp} placeholder="Order ID" value=${orderId} onChange=${e=>setOrderId(e.target.value)}/><input className=${inp} placeholder="Phone number" value=${phone} onChange=${e=>setPhone(e.target.value)}/><button className=${solid} disabled=${busy||!orderId||!phone} onClick=${lookup}>${busy?'Checking…':'Check order status'}</button>${result&&html`<div className="rounded-xl bg-[#E8DFD0] p-4 text-sm"><p>Order: <b>${result.id}</b></p><p>Status: <b>${result.status}</b></p><p>Total: ৳${Number(result.total_amount||0).toLocaleString('en-IN')}</p><p>Placed: ${new Date(result.created_at).toLocaleString()}</p></div>`}${error&&html`<p role="alert" className="text-sm text-red-700">${error}</p>`}</div>`;
+}
 function Checkout({d,bag}){
  const [f,setF]=useState({name:'',phone:'',addr:'',trx:''}),[m,setM]=useState('Cash on delivery'),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[success,setSuccess]=useState('');
  const total=bag.every(p=>num_(p.price)>0)?bag.reduce((t,p)=>t+num_(p.price),0):null;
- const num={bKash:d.bkash,Nagad:d.nagad}[m], card=m==='Card (SSLCommerz)';
- const methods=['Cash on delivery',d.bkash&&'bKash',d.nagad&&'Nagad',/^https:\/\//.test(d.paylink)&&'Card (SSLCommerz)'].filter(Boolean);
+ const num={bKash:d.bkash,Nagad:d.nagad,Rocket:d.rocket}[m], card=m==='Card (SSLCommerz)';
+ const methods=['Cash on delivery',d.bkash&&'bKash',d.nagad&&'Nagad',d.rocket&&'Rocket',/^https:\/\//.test(d.paylink)&&'Card (SSLCommerz)'].filter(Boolean);
  const order=async()=>{
   if(!f.name.trim()||!f.phone.trim()||!f.addr.trim()||(num&&!f.trx.trim()))return setErr('সব তথ্য পূরণ করুন।');
   if(!/^(\+?88)?01[3-9]\d{8}$/.test(f.phone.replace(/[\s-]/g,'')))return setErr('সঠিক বাংলাদেশি মোবাইল নম্বর দিন।');
@@ -152,7 +157,7 @@ function Checkout({d,bag}){
    const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result.error||'Database error');
-   setSuccess('আপনার অর্ডার সফলভাবে গ্রহণ করা হয়েছে! Order status: Pending.');
+   setSuccess('আপনার অর্ডার গ্রহণ করা হয়েছে! Order ID: '+result.order.id+' · Status: Pending. Save this ID to track without signing in.');
   }catch(e){console.error('AUREVE order submission failed:',e);setErr('অর্ডার জমা হয়নি: '+(e.message||'Database error'));}
   finally{setBusy(false);}
  };
@@ -217,6 +222,8 @@ function Card({p,wish,toggle,add,open}){
 function App(){
  const [databaseProducts,setDatabaseProducts]=useState(null);
  const [databaseError,setDatabaseError]=useState('');
+ const [paymentSettings,setPaymentSettings]=useState(null);
+ useEffect(()=>{fetch('/api/settings').then(r=>r.json()).then(x=>setPaymentSettings(x.payments||{})).catch(()=>setPaymentSettings({}));},[]);
  useEffect(()=>{
    let alive=true;
    const load=async()=>{
@@ -250,8 +257,8 @@ function App(){
    const timer=setInterval(load,15000);
    return()=>{alive=false;clearInterval(timer)};
  },[]);
- const d=databaseProducts===null?D:{...D,products:[...databaseProducts,...AUREVE_DEMO_PRODUCTS]};
- const P=d.products.filter(p=>p.status!=='Draft');
+ const d={...D,bkash:paymentSettings?.bkash||D.bkash,nagad:paymentSettings?.nagad||D.nagad,rocket:paymentSettings?.rocket||D.rocket,products:databaseProducts===null?D.products:[...databaseProducts,...AUREVE_DEMO_PRODUCTS]};
+ const P=d.products.filter(p=>p.status!=='Draft').map(p=>({...p,tag:''}));
  const [pid,setPid]=useState(location.hash);
  useEffect(()=>{const h=()=>setPid(location.hash);addEventListener('hashchange',h);return()=>removeEventListener('hashchange',h)},[]);
  const item=P.find(p=>pid==='#product-'+p.id);
@@ -359,8 +366,8 @@ function App(){
   <${motion.aside} role="dialog" aria-modal="true" initial=${{x:80}} animate=${{x:0}} onClick=${e=>e.stopPropagation()} className="glass w-full max-w-md m-3 rounded-3xl p-6 overflow-y-auto">
    <div className="flex justify-end"><${Btn} label="Close" onClick=${()=>setPanel(null)}><${I} n="x"/><//></div>
    ${panel==='bag'?html`<h2 className="s text-4xl mb-4">Your bag</h2>${rows(bag,'Your bag is empty. Add a piece from the collection.',p=>html`<button className="underline text-sm" onClick=${()=>setBag(b=>b.filter(x=>x.key!==p.key))}>Remove</button>`)}${bag.length>0&&html`<p className="mt-6 text-sm">${bag.length} item(s)</p><${Checkout} d=${d} bag=${bag}/>`}`
-   :panel==='account'?html`<h2 className="s text-4xl mb-2">Your wishlist</h2><p className="text-sm mb-4">Your saved pieces are shown below.</p><a href="/admin" className="inline-flex items-center justify-center rounded-full bg-[#35251E] text-[#F5F1E8] px-6 py-3 mb-5 text-xs tracking-[.16em] uppercase">Admin sign in</a>${rows(P.filter(p=>wish.includes(p.id)),'Tap the heart on a piece to save it here.',p=>html`<button className="underline text-sm" onClick=${()=>add(p,p.col[0])}>Add to bag</button>`)}`
-   :panel==='search'?html`<input autoFocus aria-label="Search products" placeholder="Search pieces" value=${q} onChange=${e=>setQ(e.target.value)} className="w-full bg-transparent border-b border-black/30 py-3 mb-4 s text-2xl"/>${rows(P.filter(p=>p.n.toLowerCase().includes(q.toLowerCase())),'No match. Try “shirt” or “blazer”.',p=>html`<button className="underline text-sm" onClick=${()=>add(p,p.col[0])}>Add to bag</button>`)}`
+   :panel==='account'?html`<h2 className="s text-4xl mb-2">Your wishlist</h2><p className="text-sm mb-4">Your saved pieces are shown below.</p><button onClick=${()=>setPanel('track')} className="inline-flex items-center justify-center rounded-full border border-[#35251E] px-6 py-3 mb-5 text-xs tracking-[.16em] uppercase">Track an order</button><a href="/admin" className="inline-flex items-center justify-center rounded-full bg-[#35251E] text-[#F5F1E8] px-6 py-3 mb-5 text-xs tracking-[.16em] uppercase">Admin sign in</a>${rows(P.filter(p=>wish.includes(p.id)),'Tap the heart on a piece to save it here.',p=>html`<button className="underline text-sm" onClick=${()=>add(p,p.col[0])}>Add to bag</button>`)}`
+   :panel==='track'?html`<${TrackOrder}/>`:panel==='search'?html`<input autoFocus aria-label="Search products" placeholder="Search pieces" value=${q} onChange=${e=>setQ(e.target.value)} className="w-full bg-transparent border-b border-black/30 py-3 mb-4 s text-2xl"/>${rows(P.filter(p=>p.n.toLowerCase().includes(q.toLowerCase())),'No match. Try “shirt” or “blazer”.',p=>html`<button className="underline text-sm" onClick=${()=>add(p,p.col[0])}>Add to bag</button>`)}`
    :html`<h2 className="s text-4xl mb-4">${panel.title}</h2><p>${panel.text}</p>`}
   <//><//>`}<//>
  <div role="status" className=${'fixed z-[70] left-1/2 -translate-x-1/2 bottom-6 glass rounded-full px-5 py-3 text-sm whitespace-nowrap '+(msg?'':'hidden')}>${msg}</div>
