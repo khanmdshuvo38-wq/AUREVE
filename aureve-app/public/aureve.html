@@ -129,21 +129,21 @@ const inp='w-full rounded-xl border border-black/20 bg-white/70 px-3 py-2 text-s
 const solid='rounded-full bg-[#35251E] text-[#F5F1E8] px-5 py-3 text-sm';
 
 function Detail({p,add,close}){
- const [z,setZ]=useState(''),[err,setErr]=useState(''),[k,setK]=useState(0),[photo,setPhoto]=useState(0);
+ const [k,setK]=useState(0),[photo,setPhoto]=useState(0);
  useEffect(()=>{scrollTo(0,0)},[]);
- const buy=now=>{if(sizesOf(p).length&&!z)return setErr('Please select a size.');add({...p,img:(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][photo])||(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][0])||p.img},p.col[k],z,now)};
+ const buy=()=>add({...p,img:(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][photo])||(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][0])||p.img},p.col[k],undefined,true);
  return html`<section className="max-w-6xl mx-auto px-6 pt-28 pb-24"><button className="underline text-sm mb-6" onClick=${close}>Back to shop</button>
   <div className="grid md:grid-cols-2 gap-10"><div className="min-w-0"><div onPointerDown=${touch} onPointerMove=${e=>{tilt(e);touch(e)}} onPointerUp=${untouch} onPointerCancel=${untouch} onPointerLeave=${untouch} className="zoom self-start overflow-hidden aspect-[3/4] rounded-t-[999px]"><div role="img" aria-label=${p.n} className="relative w-full h-full overflow-hidden" style=${art('',p.col[k],'#8f7b5e')}><img src=${(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][photo])||(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][0])||p.img||''} alt=${p.n} className="w-full h-full object-cover" onError=${e=>{e.currentTarget.style.display='none'}}/></div></div>
   <div className="flex gap-2 mt-3 overflow-x-auto">${((p.variantImgs&&p.variantImgs[k])||[]).map((src,i)=>html`<button key=${i} onClick=${()=>setPhoto(i)} aria-label=${'View photo '+(i+1)} className=${'shrink-0 w-16 h-20 rounded-lg overflow-hidden border '+(photo===i?'border-[#35251E]':'border-black/10')}><img src=${src} alt=${p.n+' '+(i+1)} className="w-full h-full object-cover"/></button>`)}</div>
   </div><div className="min-w-0 self-start md:sticky md:top-28">${p.tag&&html`<p className="inline-block border border-[#35251E]/40 rounded-full px-4 py-1 text-xs mb-4">${p.tag}</p>`}<h1 className="s text-5xl sm:text-6xl">${p.n}</h1>
    <p className="mt-3 text-lg">${price(p)}</p><p className="mt-2 text-sm">${p.g} / ${p.c}</p>
-   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-6 mb-5 rounded-2xl border border-[#35251E]/10 bg-white/55 p-5 shadow-sm">
-    <div><p className="text-[10px] tracking-[.2em] uppercase mb-3 text-[#6b5d52]">Choose colour</p><div className="flex flex-wrap gap-3">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+(p.colorNames?.[i]||colourName(h))} title=${p.colorNames?.[i]||colourName(h)} aria-pressed=${i===k} onClick=${()=>{setK(i);setPhoto(0)}} className=${'w-9 h-9 rounded-full border border-black/20 transition-all duration-300 hover:scale-125 hover:-translate-y-1 '+(i===k?'ring-2 ring-offset-2 ring-[#35251E] scale-110 shadow-md':'')} style=${{background:h}}/>`)}</div><p className="text-xs mt-2 text-[#6b5d52]">${p.colorNames?.[k]||colourName(p.col[k])}</p></div>
-    <div><p className="text-[10px] tracking-[.2em] uppercase mb-3 text-[#6b5d52]">Choose size</p><div className="flex flex-wrap gap-2">${sizesOf(p).map(x=>html`<button key=${x} aria-pressed=${x===z} onClick=${()=>{setZ(x);setErr('')}} className=${'w-12 h-11 rounded-lg border border-[#35251E]/40 text-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md '+(x===z?'bg-[#35251E] text-[#F5F1E8] shadow-lg':'')}>${x}</button>`)}</div></div>
+   <div className="mt-6 mb-5 rounded-2xl border border-[#35251E]/10 bg-white/55 p-5 shadow-sm">
+    <p className="text-[10px] tracking-[.2em] uppercase mb-3 text-[#6b5d52]">Choose colour</p><div className="flex flex-wrap gap-3">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+(p.colorNames?.[i]||colourName(h))} title=${p.colorNames?.[i]||colourName(h)} aria-pressed=${i===k} onClick=${()=>{setK(i);setPhoto(0)}} className=${'w-9 h-9 rounded-full border border-black/20 transition-all duration-300 hover:scale-125 hover:-translate-y-1 '+(i===k?'ring-2 ring-offset-2 ring-[#35251E] scale-110 shadow-md':'')} style=${{background:h}}/>` )}</div><p className="text-xs mt-2 text-[#6b5d52]">${p.colorNames?.[k]||colourName(p.col[k])}</p>
    </div>
-   <p role="alert" className="text-sm mb-3">${err}</p><div className="flex flex-wrap gap-3"><button className="rounded-full border border-[#35251E] px-8 py-4 text-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg" onClick=${()=>buy(false)}>Add to cart</button><button className=${solid+' transition-all duration-300 hover:-translate-y-1 hover:shadow-xl'} onClick=${()=>buy(true)}>Buy now</button></div>
    ${p.description&&html`<div className="mt-7 border-t border-[#35251E]/15 pt-5"><h2 className="s text-2xl mb-3">Product Description</h2><p className="text-sm leading-7 text-[#5f5148] whitespace-pre-line">${p.description}</p></div>`}
+   <div className="mt-8 pt-5 border-t border-[#35251E]/15"><button className=${solid+' w-full py-4 text-sm tracking-[.18em] uppercase transition-all duration-300 hover:-translate-y-1 hover:shadow-xl'} onClick=${buy}>Buy now <span aria-hidden="true">↗</span></button></div>
   </div></div></section>`}
+
 
 function TrackOrder(){
  const [orderId,setOrderId]=useState(''),[phone,setPhone]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -286,7 +286,7 @@ function App(){
  useEffect(()=>{try{localStorage.setItem('aureve-bag',JSON.stringify(bag));localStorage.setItem('aureve-wish',JSON.stringify(wish))}catch(e){}},[bag,wish]);
  useEffect(()=>{document.body.style.overflow=panel?'hidden':''},[panel]);
  const shop=n=>{setMenu(false);setPanel(null);setWipe(w=>w+1);leave();setTimeout(()=>{setF({g:'All',c:'All',ids:null,t:'All pieces',...n});go('shop')},350)};
- const add=(p,c,size,now)=>{if(sizesOf(p).length&&!size)return open(p);fly(c);setBag(b=>[...b,{...p,sw:c,size,key:Math.random()}]);if(now)setPanel('bag');setMsg(p.n+' added to your bag');clearTimeout(toast.current);toast.current=setTimeout(()=>setMsg(''),2200)};
+ const add=(p,c,size,now)=>{fly(c);setBag(b=>[...b,{...p,sw:c,size,key:Math.random()}]);if(now)setPanel('bag');setMsg(p.n+' added to your bag');clearTimeout(toast.current);toast.current=setTimeout(()=>setMsg(''),2200)};
  const toggle=id=>setWish(w=>w.includes(id)?w.filter(x=>x!==id):[...w,id]);
  const list=P.filter(p=>(f.g==='All'||p.g===f.g)&&(f.c==='All'||p.c===f.c)&&(!f.ids||f.ids.includes(p.c)));
  const nav=[['New Arrivals',()=>shop({t:'New arrivals'})],['Collections',()=>{setMenu(false);leave();setTimeout(()=>go('collections'),50)}],['Men',()=>shop({g:'Men',t:'Men'})],['Women',()=>shop({g:'Women',t:'Women'})],['About',()=>{setMenu(false);leave();setTimeout(()=>go('about'),50)}]];
