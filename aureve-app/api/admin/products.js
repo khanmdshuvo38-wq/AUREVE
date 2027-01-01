@@ -12,13 +12,13 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       const p = req.body || {};
       if (!p.name || !Number.isFinite(Number(p.price))) return res.status(400).json({ error: 'Name and valid price are required.' });
-      const rows = await sql`INSERT INTO products (name, description, price, category, image_url, sizes, stock, active) VALUES (${p.name}, ${p.description || ''}, ${Number(p.price)}, ${p.category || 'Men\'s Fashion'}, ${p.image_url || ''}, ${Array.isArray(p.sizes) ? p.sizes : []}, ${Number(p.stock || 0)}, ${p.active !== false}) RETURNING *`;
+      const rows = await sql`INSERT INTO products (name, description, price, category, image_url, sizes, stock, active) VALUES (${p.name}, ${p.description || ''}, ${Number(p.price)}, ${p.category || "Men's Fashion"}, ${p.image_url || ''}, ${Array.isArray(p.sizes) ? p.sizes : []}, ${Number(p.stock || 0)}, ${p.active !== false}) RETURNING *`;
       return res.status(201).json({ product: rows[0] });
     }
     if (req.method === 'PUT') {
       const p = req.body || {};
       if (!p.id) return res.status(400).json({ error: 'Product id is required.' });
-      const rows = await sql`UPDATE products SET name=${p.name}, description=${p.description || ''}, price=${Number(p.price)}, category=${p.category || 'Men\'s Fashion'}, image_url=${p.image_url || ''}, sizes=${Array.isArray(p.sizes) ? p.sizes : []}, stock=${Number(p.stock || 0)}, active=${p.active !== false}, updated_at=now() WHERE id=${p.id} RETURNING *`;
+      const rows = await sql`UPDATE products SET name=${p.name}, description=${p.description || ''}, price=${Number(p.price)}, category=${p.category || "Men's Fashion"}, image_url=${p.image_url || ''}, sizes=${Array.isArray(p.sizes) ? p.sizes : []}, stock=${Number(p.stock || 0)}, active=${p.active !== false}, updated_at=now() WHERE id=${p.id} RETURNING *`;
       return res.status(200).json({ product: rows[0] });
     }
     if (req.method === 'DELETE') {
