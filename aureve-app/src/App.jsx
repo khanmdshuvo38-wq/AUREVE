@@ -18,6 +18,7 @@ export default function App() {
   const [session,setSession]=useState(null);
   const [email,setEmail]=useState(ADMIN_EMAIL);
   const [password,setPassword]=useState('');
+  const [otp,setOtp]=useState('');
   const [mode,setMode]=useState('login');
   const [busy,setBusy]=useState(true);
   const [error,setError]=useState('');
@@ -40,14 +41,21 @@ export default function App() {
     e.preventDefault(); setError(''); setMessage(''); setBusy(true);
     try {
       if(email.trim().toLowerCase()!==ADMIN_EMAIL) throw new Error('This email is not authorized as AUREVE admin.');
-      const result=mode==='signup'
-        ? await authClient.signUp.email({email:email.trim(),password,name:'AUREVE Admin'})
-        : await authClient.signIn.email({email:email.trim(),password});
-      if(result.error) throw new Error(result.error.message);
-      if(mode!=='signup' && result.data?.user) setSession({user:result.data.user});
-      setMessage(mode==='signup'?'Account created. Verify your email, then sign in.':'Signed in.');
-      if(mode==='signup') setMode('login');
-      else { const s=await authClient.getSession(); setSession(s.data?.session||null); }
+      if(mode==='verify') {
+        const result=await authClient.emailOtp.verifyEmail({email:email.trim(),otp:otp.trim()});
+        if(result.error) throw new Error(result.error.message);
+        setMessage('Email verified. Now sign in with your password.');
+        setMode('login'); setOtp('');
+      } else {
+        const result=mode==='signup'
+          ? await authClient.signUp.email({email:email.trim(),password,name:'AUREVE Admin'})
+          : await authClient.signIn.email({email:email.trim(),password});
+        if(result.error) throw new Error(result.error.message);
+        if(mode!=='signup' && result.data?.user) setSession({user:result.data.user});
+        setMessage(mode==='signup'?'Account created. Enter the verification code sent to your email.':'Signed in.');
+        if(mode==='signup') setMode('verify');
+        else { const s=await authClient.getSession(); setSession(s.data?.session||null); }
+      }
     } catch(err){setError(err.message||'Authentication failed');}
     finally{setBusy(false);}
   }
@@ -78,10 +86,10 @@ export default function App() {
     <form onSubmit={authenticate} style={{width:'min(420px,100%)',background:'#fff',padding:30,borderRadius:12,boxShadow:'0 12px 40px #0001'}}>
       <h1 style={{letterSpacing:'.2em',fontFamily:'Georgia',fontWeight:400}}>AUREVE</h1><p>Administrator access</p>
       <label>Email</label><input style={field} type="email" value={email} onChange={e=>setEmail(e.target.value)} required/>
-      <label>Password</label><input style={field} type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/>
+      {mode==='verify'?<><label>Email verification code</label><input style={field} inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value)} required placeholder="Enter the code from your email"/><p style={{fontSize:13}}>Enter the code sent to {email}.</p></>:<><label>Password</label><input style={field} type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/></>}
       {error&&<p style={{color:'#a22'}}>{error}</p>}{message&&<p style={{color:'#176b42'}}>{message}</p>}
-      <button style={{...btn,width:'100%'}} disabled={busy}>{mode==='signup'?'Create admin account':'Sign in'}</button>
-      <p style={{fontSize:13,marginTop:18}}>First-time Neon admin? <button type="button" onClick={()=>setMode(mode==='signup'?'login':'signup')} style={{border:0,background:'none',textDecoration:'underline',cursor:'pointer'}}>{mode==='signup'?'Back to sign in':'Create account'}</button></p>
+      <button style={{...btn,width:'100%'}} disabled={busy}>{mode==='signup'?'Create admin account':mode==='verify'?'Verify email':'Sign in'}</button>
+      <p style={{fontSize:13,marginTop:18}}>{mode==='verify'?<button type="button" onClick={async()=>{setError('');try{const r=await authClient.emailOtp.sendVerificationOtp({email:email.trim(),type:'email-verification'});if(r.error)throw new Error(r.error.message);setMessage('A new verification code has been sent.');}catch(e){setError(e.message);}}} style={{border:0,background:'none',textDecoration:'underline',cursor:'pointer'}}>Resend verification code</button>:<>First-time Neon admin? <button type="button" onClick={()=>setMode(mode==='signup'?'login':'signup')} style={{border:0,background:'none',textDecoration:'underline',cursor:'pointer'}}>{mode==='signup'?'Back to sign in':'Create account'}</button></>}</p>
       <small>Only the authorized AUREVE admin email can access this dashboard.</small>
     </form>
   </main>;
