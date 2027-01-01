@@ -14,6 +14,30 @@ async function api(path, token, options={}) {
   return data;
 }
 
+async function compressProductImage(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+  if (file.size > 12 * 1024 * 1024) throw new Error('Image must be smaller than 12 MB.');
+  const dataUrl = await new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Could not read image.'));
+    reader.readAsDataURL(file);
+  });
+  const image = await new Promise((resolve,reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not open image.'));
+    img.src = dataUrl;
+  });
+  const scale = Math.min(1, 1400 / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.78);
+}
+
 export default function App() {
   const [session,setSession]=useState(null);
   const [email,setEmail]=useState(ADMIN_EMAIL);
@@ -148,7 +172,10 @@ export default function App() {
         <label>Description</label><textarea style={field} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
         <label>Price (BDT)</label><input style={field} type="number" min="0" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} required/>
         <label>Category</label><input style={field} value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/>
-        <label>Image URL</label><input style={field} type="url" value={form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})}/>
+        <label>Product image</label>
+        <input style={field} type="file" accept="image/*" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setError('');setMessage('Preparing image...');try{const image_url=await compressProductImage(file);setForm(prev=>({...prev,image_url}));setMessage('Image ready. Save the product to publish it.');}catch(err){setError(err.message);}e.target.value='';}}/>
+        <small style={{display:'block',color:'#75685e',marginTop:-8,marginBottom:12}}>Choose an image from your phone or computer. JPG, PNG or WEBP · up to 12 MB.</small>
+        {form.image_url&&<div style={{marginBottom:16}}><img src={form.image_url} alt="Product preview" style={{width:130,height:160,objectFit:'cover',borderRadius:10,border:'1px solid #e5ddd3'}}/><div><button type="button" onClick={()=>setForm(prev=>({...prev,image_url:''}))}>Remove image</button></div></div>}
         <label>Sizes (comma separated)</label><input style={field} value={form.sizes} onChange={e=>setForm({...form,sizes:e.target.value})}/>
         <label>Stock</label><input style={field} type="number" min="0" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/>
         <button style={btn}>{editing?'Update product':'Add product'}</button> {editing&&<button type="button" onClick={()=>{setEditing(null);setForm(empty)}}>Cancel</button>}
