@@ -49,6 +49,7 @@ export default function App() {
   const [message,setMessage]=useState('');
   const [products,setProducts]=useState([]);
   const [orders,setOrders]=useState([]);
+  const [payments,setPayments]=useState({bkash:'',nagad:'',rocket:''});
   const [tab,setTab]=useState('products');
   const [form,setForm]=useState(empty);
   const [editing,setEditing]=useState(null);
@@ -57,8 +58,8 @@ export default function App() {
   const tokenFor=async()=>{ const {data,error}=await authClient.token(); if(error||!data?.token) throw new Error(error?.message||'Could not get admin token'); return data.token; };
   async function refresh(){
     const token=await tokenFor();
-    const [p,o]=await Promise.all([api('/api/admin/products',token),api('/api/admin/orders',token)]);
-    setProducts(p.products||[]); setOrders(o.orders||[]);
+    const [p,o,pay]=await Promise.all([api('/api/admin/products',token),api('/api/admin/orders',token),api('/api/admin/settings',token)]);
+    setProducts(p.products||[]); setOrders(o.orders||[]); setPayments(pay.payments||{bkash:'',nagad:'',rocket:''});
   }
   useEffect(()=>{ if(session?.user?.email?.toLowerCase()===ADMIN_EMAIL) refresh().catch(e=>setError(e.message)); },[session]);
   async function authenticate(e){
@@ -115,6 +116,7 @@ export default function App() {
     try{const token=await tokenFor();await api('/api/admin/orders',token,{method:'PATCH',body:JSON.stringify({id,status})});await refresh();setMessage('Order status updated.');}
     catch(err){setError(err.message);}
   }
+  async function savePayments(e){e.preventDefault();setError('');setMessage('Saving payment numbers...');try{const token=await tokenFor();const r=await api('/api/admin/settings',token,{method:'PUT',body:JSON.stringify(payments)});setPayments(r.payments||payments);setMessage('Payment numbers saved successfully.');}catch(err){setError(err.message);setMessage('');}}
   async function logout(){await authClient.signOut();setSession(null);setProducts([]);setOrders([]);}
   const field={width:'100%',padding:12,border:'1px solid #d8d0c5',borderRadius:6,background:'#fff',margin:'6px 0 14px',boxSizing:'border-box'};
   const btn={padding:'10px 16px',border:0,borderRadius:5,background:'#30241e',color:'#fff',cursor:'pointer'};
@@ -164,9 +166,9 @@ export default function App() {
       @media(max-width:760px){.admin-shell{padding:12px!important}.admin-shell header{padding:17px;border-radius:13px}.admin-shell section[style*="minmax(280px,380px)"]{grid-template-columns:minmax(0,1fr)!important}.admin-shell nav{width:100%}.admin-shell nav button{flex:1}.admin-shell form{padding:17px!important}.admin-shell article{align-items:flex-start!important}.admin-shell article select{max-width:100%;margin:8px 0 0}.admin-shell article button{padding:9px 12px!important}}
     `}</style>
     <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h1 style={{letterSpacing:'.2em',fontFamily:'Georgia',fontWeight:400}}>AUREVE <small style={{fontSize:12,letterSpacing:'.1em'}}>ADMIN</small></h1><button style={btn} onClick={logout}>Sign out</button></header>
-    <nav style={{display:'flex',gap:10,margin:'22px 0'}}><button style={btn} onClick={()=>setTab('products')}>Products ({products.length})</button><button style={btn} onClick={()=>setTab('orders')}>Orders ({orders.length})</button></nav>
+    <nav style={{display:'flex',gap:10,margin:'22px 0'}}><button style={btn} onClick={()=>setTab('products')}>Products ({products.length})</button><button style={btn} onClick={()=>setTab('orders')}>Orders ({orders.length})</button><button style={btn} onClick={()=>setTab('payments')}>Payments</button></nav>
     {error&&<p style={{color:'#a22'}}>{error}</p>}{message&&<p style={{color:'#176b42'}}>{message}</p>}
-    {tab==='products'?<section style={{display:'grid',gridTemplateColumns:'minmax(280px,380px) 1fr',gap:24}}>
+    {tab==='payments'?<section style={{maxWidth:700,background:'#fff',padding:24,borderRadius:15}}><form onSubmit={savePayments}><h2>Payment numbers</h2><p style={{color:'#75685e'}}>Customers will see these numbers at checkout. Leave blank to hide a method.</p><label>bKash personal/merchant number</label><input inputMode='numeric' placeholder='01XXXXXXXXX' value={payments.bkash} onChange={e=>setPayments({...payments,bkash:e.target.value})}/><label>Nagad number</label><input inputMode='numeric' placeholder='01XXXXXXXXX' value={payments.nagad} onChange={e=>setPayments({...payments,nagad:e.target.value})}/><label>Rocket number</label><input inputMode='numeric' placeholder='01XXXXXXXXX' value={payments.rocket} onChange={e=>setPayments({...payments,rocket:e.target.value})}/><button type='submit'>Save payment numbers</button></form></section>:tab==='products'?<section style={{display:'grid',gridTemplateColumns:'minmax(280px,380px) 1fr',gap:24}}>
       <form onSubmit={save} style={{background:'#fff',padding:20,borderRadius:10}}>
         <h2>{editing?'Edit product':'Add product'}</h2>
         <label>Product name</label><input style={field} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/>
