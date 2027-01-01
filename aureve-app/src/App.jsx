@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { authClient } from './auth';
 
 const ADMIN_EMAIL = 'khanshuvokhan185@gmail.com';
-const empty = { name:'', description:'', price:'', category:"Men's Fashion", image_url:'', sizes:'S, M, L, XL', stock:'0' };
+const empty = { name:'', description:'', price:'', category:"Men's Fashion", image_url:'', sizes:'S, M, L, XL', stock:'0', colors:[{name:'Default',hex:'#35251E',images:[]}] };
 
 async function api(path, token, options={}) {
   const response = await fetch(path, {
@@ -100,7 +100,8 @@ export default function App() {
     e.preventDefault(); setError(''); setMessage('Saving product...');
     try{
       const token=await tokenFor();
-      const payload={...form,price:Number(form.price),stock:Number(form.stock),sizes:form.sizes.split(',').map(x=>x.trim()).filter(Boolean),id:editing||undefined,active:true};
+      const colors=(form.colors||[]).map(c=>({...c,images:(c.images||[]).filter(Boolean)}));
+      const payload={...form,colors, image_url:colors[0]?.images?.[0]||form.image_url,price:Number(form.price),stock:Number(form.stock),sizes:form.sizes.split(',').map(x=>x.trim()).filter(Boolean),id:editing||undefined,active:true};
       await api('/api/admin/products',token,{method:editing?'PUT':'POST',body:JSON.stringify(payload)});
       setForm(empty);setEditing(null);setMessage('Product saved.');await refresh();
     }catch(err){setError(err.message);}
@@ -172,17 +173,23 @@ export default function App() {
         <label>Description</label><textarea style={field} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
         <label>Price (BDT)</label><input style={field} type="number" min="0" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} required/>
         <label>Category</label><input style={field} value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/>
-        <label>Product image</label>
-        <input style={field} type="file" accept="image/*" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setError('');setMessage('Preparing image...');try{const image_url=await compressProductImage(file);setForm(prev=>({...prev,image_url}));setMessage('Image ready. Save the product to publish it.');}catch(err){setError(err.message);}e.target.value='';}}/>
-        <small style={{display:'block',color:'#75685e',marginTop:-8,marginBottom:12}}>Choose an image from your phone or computer. JPG, PNG or WEBP · up to 12 MB.</small>
-        {form.image_url&&<div style={{marginBottom:16}}><img src={form.image_url} alt="Product preview" style={{width:130,height:160,objectFit:'cover',borderRadius:10,border:'1px solid #e5ddd3'}}/><div><button type="button" onClick={()=>setForm(prev=>({...prev,image_url:''}))}>Remove image</button></div></div>}
+        <h3 style={{fontSize:16,margin:'18px 0 8px'}}>Colours & photos</h3>
+        {(form.colors||[]).map((variant,index)=><div key={index} style={{border:'1px solid #e4dbd0',borderRadius:10,padding:12,marginBottom:12}}>
+          <label>Colour name</label><input style={field} value={variant.name||''} placeholder="e.g. Deep Wine" onChange={e=>setForm(prev=>({...prev,colors:prev.colors.map((v,i)=>i===index?{...v,name:e.target.value}:v)}))}/>
+          <label>Colour swatch</label><input style={{...field,height:48,padding:4}} type="color" value={variant.hex||'#35251E'} onChange={e=>setForm(prev=>({...prev,colors:prev.colors.map((v,i)=>i===index?{...v,hex:e.target.value}:v)}))}/>
+          <label>Photos for this colour (select multiple)</label><input style={field} type="file" accept="image/*" multiple onChange={async e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;setError('');setMessage('Preparing colour photos...');try{const images=await Promise.all(files.map(compressProductImage));setForm(prev=>({...prev,colors:prev.colors.map((v,i)=>i===index?{...v,images:[...(v.images||[]),...images]}:v)}));setMessage('Photos ready. Save product to publish.');}catch(err){setError(err.message);}e.target.value='';}}/>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',margin:'8px 0'}}>{(variant.images||[]).map((src,photoIndex)=><div key={photoIndex} style={{position:'relative'}}><img src={src} alt={variant.name+' photo '+(photoIndex+1)} style={{width:76,height:92,objectFit:'cover',borderRadius:7}}/><button type="button" aria-label="Remove photo" onClick={()=>setForm(prev=>({...prev,colors:prev.colors.map((v,i)=>i===index?{...v,images:v.images.filter((_,j)=>j!==photoIndex)}:v)}))} style={{position:'absolute',top:2,right:2,padding:'3px 7px'}}>×</button></div>)}</div>
+          <button type="button" onClick={()=>setForm(prev=>({...prev,colors:prev.colors.filter((_,i)=>i!==index)}))} disabled={(form.colors||[]).length===1}>Remove colour</button>
+        </div>)}
+        <button type="button" onClick={()=>setForm(prev=>({...prev,colors:[...(prev.colors||[]),{name:'',hex:'#35251E',images:[]}]}))}>+ Add another colour</button>
+        <small style={{display:'block',color:'#75685e',margin:'10px 0'}}>Upload several photos per colour. JPG, PNG or WEBP · each file up to 12 MB.</small>
         <label>Sizes (comma separated)</label><input style={field} value={form.sizes} onChange={e=>setForm({...form,sizes:e.target.value})}/>
         <label>Stock</label><input style={field} type="number" min="0" value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})}/>
         <button style={btn}>{editing?'Update product':'Add product'}</button> {editing&&<button type="button" onClick={()=>{setEditing(null);setForm(empty)}}>Cancel</button>}
       </form>
       <div style={{display:'grid',gap:12,alignContent:'start'}}>{products.map(p=><article key={p.id} style={{background:'#fff',padding:14,borderRadius:8,display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
         {p.image_url&&<img src={p.image_url} alt="" style={{width:72,height:90,objectFit:'cover'}}/>}<div style={{flex:1,minWidth:150}}><b>{p.name}</b><p>৳{Number(p.price).toLocaleString()} · Stock {p.stock} · {p.active?'Active':'Hidden'}</p></div>
-        <button onClick={()=>{setEditing(p.id);setForm({...p,price:String(p.price),sizes:Array.isArray(p.sizes)?p.sizes.join(', '):'',stock:String(p.stock||0)})}}>Edit</button><button onClick={()=>remove(p.id)}>Delete</button>
+        <button onClick={()=>{setEditing(p.id);setForm({...p,price:String(p.price),sizes:Array.isArray(p.sizes)?p.sizes.join(', '):'',stock:String(p.stock||0),colors:Array.isArray(p.colors)&&p.colors.length?p.colors.map(c=>typeof c==='string'?{name:c,hex:c,images:[]}:({...c,images:Array.isArray(c.images)?c.images:[]})):[{name:'Default',hex:'#35251E',images:p.image_url?[p.image_url]:[]}]})}}>Edit</button><button onClick={()=>remove(p.id)}>Delete</button>
       </article>)}</div>
     </section>:<section style={{display:'grid',gap:12}}>{orders.map(o=><article key={o.id} style={{background:'#fff',padding:16,borderRadius:8}}>
       <b>Order #{String(o.id).slice(0,8)}</b> · {o.customer_name} · {o.phone}<p>{o.address}</p><p>Total: ৳{Number(o.total_amount??o.total??0).toLocaleString()}</p>
