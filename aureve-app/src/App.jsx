@@ -54,7 +54,7 @@ export default function App() {
         if(mode!=='signup' && result.data?.user) setSession({user:result.data.user});
         setMessage(mode==='signup'?'Account created. Enter the verification code sent to your email.':'Signed in.');
         if(mode==='signup') setMode('verify');
-        else { const s=await authClient.getSession(); setSession(s.data?.session||null); }
+        else { setSession({user:result.data.user}); }
       }
     } catch(err){
       const authError=err.message||'Authentication failed';
