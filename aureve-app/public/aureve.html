@@ -164,6 +164,12 @@ function Checkout({d,bag}){
   ${success&&html`<p role="status" className="text-sm text-green-800">${success}</p>`}
   <p role="alert" className="text-sm">${err}</p></div>`}
 
+const COLLECTION_IMAGES=[
+ 'https://lovau.com/cdn/shop/articles/10_Essential_Pieces_for_the_Old_Money_Man_s_Wardrobe_1_ffa0cec1-c915-40da-93c0-87013966e69b.png?v=1746914960&width=1024',
+ 'https://www.costuraspinroch.com/images/hero-confeccion-abrigos.jpg',
+ 'https://cdn.shopify.com/s/files/1/0693/8207/8776/files/gmp-recommendedcoats-20251015-1.jpg?v=1759995767&width=1024',
+ 'https://www.atlumiere.com/assets/catalogue-coat-after-KK6fBHXs.jpg'
+];
 const C=[['The Essential Collection','Quiet foundations','#c9b894','#6f5a45',['Shirts','Knitwear']],['Old Money Edit','Club, coast and country','#7a6350','#261a15',['Knitwear','Outerwear']],['Modern Classics','Familiar shapes, refined','#d9cfbd','#8f7b5e',['Shirts']],['Timeless Tailoring','Structure without stiffness','#4a3a31','#171715',['Tailoring']]];
 
 
@@ -301,7 +307,7 @@ function App(){
  <section id="collections" className="py-28">
   <div className="max-w-6xl mx-auto px-6 flex justify-between items-end"><${Letters} t="THE COLLECTION" c="s text-5xl sm:text-7xl"/><div className="flex">${[-1,1].map(d=>html`<${Btn} key=${d} label=${d<0?'Previous':'Next'} onClick=${()=>slider.current.scrollBy({left:d*360,behavior:'smooth'})}><${I} n=${d<0?'l':'r'}/><//>`)}</div></div>
   <div ref=${slider} className="mt-10 flex gap-5 overflow-x-auto snap-x px-6 pb-4">${C.map(([n,s,a,b,ids],i)=>html`<${motion.button} initial=${{opacity:0,x:120,rotate:5}} whileInView=${{opacity:1,x:0,rotate:0}} viewport=${{once:true}} transition=${{duration:.8,delay:i*.15}} whileHover=${{y:-12}} key=${n} onClick=${()=>shop({ids,t:n})} className="group relative shrink-0 snap-center w-[78vw] sm:w-[420px] aspect-[4/5] overflow-hidden rounded-3xl text-left text-white">
-   <div className="absolute inset-0 transition duration-1000 group-hover:scale-110" style=${art('',a,b)}><${Arch}/></div><div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"/>
+   <div className="absolute inset-0 transition duration-1000 group-hover:scale-110"><img src=${COLLECTION_IMAGES[i]} alt=${n+' luxury fashion collection editorial'} loading="lazy" className="w-full h-full object-cover"/><div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"/></div>
    <div className="absolute bottom-0 p-7"><h3 className="s text-4xl">${n}</h3><p className="text-sm opacity-80">${s}</p><span className="inline-block mt-4 border-b border-white text-sm">Explore collection</span></div><//>`)}</div>
  </section>
 
