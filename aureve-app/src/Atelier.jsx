@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Html, OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -116,9 +116,11 @@ function Mannequin({ modelRotation, autoRotate, topStyle, bottomStyle, clothColo
     ref.current.rotation.y = modelRotation + (autoRotate ? state.clock.elapsedTime * 0.8 : 0);
   });
 
-  return <group ref={ref} position={[0, 0.53, 0]}>
-    <primitive object={human} />
-    <primitive object={clothing} />
+  return <group ref={ref}>
+    <group position={[-center.x, -bounds.min.y + 0.53, -center.z]}>
+      <primitive object={human} />
+      <primitive object={clothing} />
+    </group>
   </group>;
 }
 useGLTF.preload(HUMAN_MODEL_URL);
@@ -133,14 +135,29 @@ function Podium() {
 
 function Scene({ autoRotate, preset, modelRotation, topStyle, bottomStyle, clothColor }) {
   const controls = useRef();
+  const { camera, size } = useThree();
   useEffect(() => {
-    const position = presets[preset] || presets.Front;
+    if (size.width <= 760) {
+      camera.fov = 46;
+      camera.position.set(0, 2.15, 8.8);
+      camera.updateProjectionMatrix();
+      if (controls.current) {
+        controls.current.target.set(0, 1.8, 0);
+        controls.current.update();
+      }
+    } else {
+      camera.fov = 37;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, size.width]);
+  useEffect(() => {
+    const position = (size.width <= 760 && preset === 'Front') ? [0, 2.15, 8.8] : (presets[preset] || presets.Front);
     if (controls.current) {
       controls.current.object.position.set(...position);
-      controls.current.target.set(0, 1.85, 0);
+      controls.current.target.set(0, size.width <= 760 ? 1.8 : 1.85, 0);
       controls.current.update();
     }
-  }, [preset]);
+  }, [preset, size.width]);
   return <>
     <color attach="background" args={['#19120f']} />
     <fog attach="fog" args={['#19120f', 9, 19]} />
@@ -163,6 +180,7 @@ export default function Atelier() {
   const [preset, setPreset] = useState('Front');
   const [webgl, setWebgl] = useState(true);
   const [mobilePanel, setMobilePanel] = useState(false);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [modelRotation, setModelRotation] = useState(0);
   const [topStyle, setTopStyle] = useState('Tailored jacket');
   const [bottomStyle, setBottomStyle] = useState('Classic trousers');
@@ -207,7 +225,7 @@ export default function Atelier() {
       .atelier-2d-legs{display:flex;gap:9px;margin-top:-1px}
       .atelier-2d-legs span{width:31px;height:82px;border-radius:4px 4px 9px 9px;background:linear-gradient(90deg,#897966,#d2c3ad,#897966)}
       .atelier-fallback-card h2{font:36px 'Cormorant Garamond';margin:0 0 10px;color:#eadcc7}
-      @media(max-width:760px){.atelier-wardrobe{left:12px;right:12px;bottom:162px;width:auto;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.atelier-wardrobe h3{grid-column:1/-1;font-size:20px;margin-bottom:0}.atelier-wardrobe label{margin:6px 0}.atelier-swatches{grid-column:1/-1}.atelier-top{height:62px}.atelier-brand{font-size:23px}.atelier-stage{height:calc(100svh - 62px);min-height:520px}.atelier-label{top:18px}.atelier-label h1{font-size:34px}.atelier-controls{top:auto;bottom:118px;left:12px;right:12px;max-width:none;justify-content:center}.atelier-controls .atelier-glass{padding:9px 11px;font-size:9px}.atelier-bottom{left:16px;right:16px;bottom:18px;align-items:end}.atelier-note{font-size:9px;max-width:190px}.atelier-sheet{display:block;position:absolute;bottom:0;left:0;right:0;z-index:4;padding:14px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#211813e8,#17110ff7);border-top:1px solid #b99a6855;border-radius:22px 22px 0 0;transform:translateY(calc(100% - 54px));transition:transform .4s}.atelier-sheet.open{transform:translateY(0)}.atelier-sheet button{color:#eadcc7}.atelier-bottom{bottom:72px}.atelier-label p{font-size:8px}}
+      @media(max-width:760px){.atelier-wardrobe{left:12px;right:12px;bottom:76px;width:auto;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;transform:translateY(calc(100% - 42px));transition:transform .35s ease}.atelier-wardrobe.open{transform:translateY(0)}.atelier-wardrobe h3{display:flex;align-items:center;justify-content:space-between;cursor:pointer}.atelier-wardrobe h3{grid-column:1/-1;font-size:20px;margin-bottom:0}.atelier-wardrobe label{margin:6px 0}.atelier-swatches{grid-column:1/-1}.atelier-top{height:62px}.atelier-brand{font-size:23px}.atelier-stage{height:calc(100svh - 62px);min-height:520px}.atelier-label{top:18px}.atelier-label h1{font-size:34px}.atelier-controls{top:auto;bottom:118px;left:12px;right:12px;max-width:none;justify-content:center}.atelier-controls .atelier-glass{padding:9px 11px;font-size:9px}.atelier-bottom{left:16px;right:16px;bottom:18px;align-items:end}.atelier-note{font-size:9px;max-width:190px}.atelier-sheet{display:block;position:absolute;bottom:0;left:0;right:0;z-index:4;padding:14px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#211813e8,#17110ff7);border-top:1px solid #b99a6855;border-radius:22px 22px 0 0;transform:translateY(calc(100% - 54px));transition:transform .4s}.atelier-sheet.open{transform:translateY(0)}.atelier-sheet button{color:#eadcc7}.atelier-bottom{bottom:72px}.atelier-label p{font-size:8px}}
       @media(prefers-reduced-motion:reduce){.atelier-glass,.atelier-sheet{transition:none}}
     `}</style>
     <header className="atelier-top">
@@ -217,7 +235,7 @@ export default function Atelier() {
     </header>
     <section className="atelier-stage" aria-label="AUREVE three-dimensional fitting room">
       <div className="atelier-canvas" onPointerDown={e=>{if(e.button===0)setDragX(e.clientX)}} onPointerUp={()=>setDragX(null)} onPointerCancel={()=>setDragX(null)} onPointerLeave={()=>setDragX(null)} onPointerMove={e=>{if(dragX!==null){setModelRotation(v=>v+(e.clientX-dragX)*0.012);setDragX(e.clientX)}}} style={{cursor:dragX!==null?'grabbing':'grab',touchAction:'pan-y'}}>
-        {webgl ? <Canvas shadows camera={{ position: presets.Front, fov: 37 }} dpr={[1, 1.6]}>
+        {webgl ? <Canvas shadows camera={{ position: presets.Front, fov: 37 }} dpr={[1, 1.25]} gl={{ powerPreference: 'high-performance', antialias: true }}>
           <Suspense fallback={<Loading />}><Scene autoRotate={autoRotate} preset={preset} modelRotation={modelRotation} topStyle={topStyle} bottomStyle={bottomStyle} clothColor={clothColor} /></Suspense>
         </Canvas> : <div className="atelier-fallback"><div className="atelier-fallback-card"><p className="atelier-kicker">AUREVE · 2D PREVIEW</p><div className="atelier-2d-figure" role="img" aria-label="2D placeholder mannequin"><span className="atelier-2d-head"/><span className="atelier-2d-neck"/><span className="atelier-2d-arms"/><span className="atelier-2d-body"/><span className="atelier-2d-legs"><i/><i/></span></div><h2>Your fitting room awaits</h2><p>WebGL is unavailable, so this lightweight 2D mannequin preview is shown instead.</p></div></div>}
       </div>
@@ -226,8 +244,8 @@ export default function Atelier() {
         {Object.keys(presets).map(name => <button key={name} className="atelier-glass" aria-pressed={preset === name} onClick={() => setPreset(name)}>{name}</button>)}
         <button className="atelier-glass" aria-pressed={autoRotate} onClick={() => setAutoRotate(v => !v)}>{autoRotate ? 'Pause turn' : 'Auto rotate'}</button>
       </div>
-      <aside className="atelier-wardrobe" aria-label="Choose your outfit">
-        <h3>Wardrobe</h3>
+      <aside className={`atelier-wardrobe ${wardrobeOpen ? 'open' : ''}`} aria-label="Choose your outfit">
+        <h3 onClick={() => setWardrobeOpen(v => !v)}>Wardrobe <span className="atelier-kicker">{wardrobeOpen ? 'CLOSE −' : 'EDIT OUTFIT +'}</span></h3>
         <label>Top</label><select value={topStyle} onChange={e=>setTopStyle(e.target.value)}><option>Tailored jacket</option><option>Classic shirt</option><option>Minimal tee</option><option>Overshirt</option><option>None</option></select>
         <label>Bottom</label><select value={bottomStyle} onChange={e=>setBottomStyle(e.target.value)}><option>Classic trousers</option><option>None</option></select>
         <div className="atelier-swatches">{['#26384b','#17191d','#eee9df','#6c756f','#6b3e32'].map(c=><button key={c} className="atelier-swatch" style={{background:c}} aria-label={'Fabric colour '+c} aria-pressed={clothColor===c} onClick={()=>setClothColor(c)} />)}</div>
