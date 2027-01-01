@@ -210,10 +210,19 @@ function Magnet({children,onClick,light}){
   onPointerMove=${e=>{if(e.pointerType!=='mouse')return;const r=e.currentTarget.getBoundingClientRect();x.set((e.clientX-r.left-r.width/2)*.10);y.set((e.clientY-r.top-r.height/2)*.14)}}
   onPointerLeave=${()=>{x.set(0);y.set(0)}}
   className=${'relative flex items-center justify-center gap-3 h-14 rounded-full px-6 border overflow-hidden transition-[width,background-color,box-shadow,transform] duration-500 ease-[cubic-bezier(.22,1,.36,1)] shadow-lg hover:shadow-2xl hover:-translate-y-1 '+(light?'bg-[#F5F1E8] text-[#35251E] border-transparent hover:bg-[#D6C4A1]':'border-white/60 text-white backdrop-blur-xl bg-white/10 hover:bg-white/20')}>
-  <span aria-hidden="true" className="grid place-items-center w-8 h-8 rounded-full bg-white/15 shrink-0"><${I} n="r"/></span>
-  <span className="whitespace-nowrap text-sm font-medium tracking-wide">${children}</span>
- <//>`}
-
+  <span aria-hidden="true" className="grid place-items-center w-8 h-8 rounded-full bg-white/15 shrink-0"><${I} n="r"/></span><span className="whitespace-nowrap text-sm font-medium tracking-wide">${children}</span><//
+`}
+function ExploreMenu({light,onChoose}){
+ return html`<div id="collections" className="relative group/explore" onClick=${e=>e.stopPropagation()}>
+  <button type="button" className=${'relative z-20 flex items-center justify-center gap-3 h-14 w-[190px] hover:w-[270px] focus-visible:w-[270px] rounded-full px-6 border overflow-hidden transition-all duration-500 ease-[cubic-bezier(.22,1,.36,1)] shadow-lg hover:shadow-2xl hover:-translate-y-1 '+(light?'bg-[#F5F1E8] text-[#35251E] border-transparent hover:bg-[#D6C4A1]':'border-white/60 text-white backdrop-blur-xl bg-white/10 hover:bg-white/20')}>
+   <span className="grid place-items-center w-8 h-8 rounded-full bg-black/10 shrink-0"><${I} n="r"/></span><span className="whitespace-nowrap text-sm font-medium tracking-wide">Explore collection</span>
+  </button>
+  <div className="absolute z-30 left-0 top-full pt-3 w-[min(88vw,420px)] opacity-0 invisible translate-y-2 pointer-events-none group-hover/explore:opacity-100 group-hover/explore:visible group-hover/explore:translate-y-0 group-hover/explore:pointer-events-auto group-focus-within/explore:opacity-100 group-focus-within/explore:visible group-focus-within/explore:translate-y-0 group-focus-within/explore:pointer-events-auto transition-all duration-300">
+   <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/25 bg-[#F5F1E8]/95 p-3 text-[#35251E] shadow-2xl backdrop-blur-xl">
+    ${C.map(([n,sub,ca,cb,ids])=>html`<button key=${n} onClick=${()=>onChoose({ids,t:n})} className="group/card min-h-24 rounded-xl border border-[#35251E]/10 bg-white/65 p-4 text-left hover:bg-[#D6C4A1] transition-colors"><span className="block s text-lg leading-tight">${n}</span><span className="mt-2 block text-[10px] leading-4 text-[#6b5d52]">${sub}</span><span className="mt-2 block text-[9px] uppercase tracking-[.16em]">View edit ↗</span></button>`)}
+   </div>
+  </div>
+ </div>`}
 const Reveal=({children,c})=>html`<${motion.div} className=${c} initial=${{opacity:0,y:28}} whileInView=${{opacity:1,y:0}} viewport=${{once:true,amount:.2}} transition=${{duration:.9,ease:[.22,1,.36,1]}}>${children}<//>`;
 const touch=e=>{if(e.pointerType==='mouse')return;const el=e.currentTarget,r=el.getBoundingClientRect();el.classList.add('on');el.style.setProperty('--mx',(e.clientX-r.left)/r.width*100+'%');el.style.setProperty('--my',(e.clientY-r.top)/r.height*100+'%')};
 const untouch=e=>e.currentTarget.classList.remove('on');
@@ -325,19 +334,14 @@ function App(){
    <p className="s tracking-[.5em] text-xl mb-4">AUREVE</p>
    <h1 className="s text-6xl sm:text-8xl lg:text-9xl leading-[.9]">${d.headline.split(' ').map((t,i)=>html`<span key=${i} className="inline-block overflow-hidden mr-[.25em] pb-1"><${motion.span} className="inline-block" initial=${{y:'110%',rotate:6}} animate=${{y:0,rotate:0}} transition=${{delay:1.7+i*.18,duration:.9,ease:[.22,1,.36,1]}}>${t}<//></span>`)}</h1>
    <p className="s text-2xl my-6">${d.sub}</p>
-   <div className="flex flex-wrap gap-3"><${Magnet} light onClick=${()=>go('collections')}>Explore collection<//><${Magnet} onClick=${()=>go('about')}>Discover AUREVE<//></div>
+   <div className="flex flex-wrap gap-3"><${ExploreMenu} light onChoose=${shop}/><${Magnet} onClick=${()=>go('about')}>Discover AUREVE<//></div>
   </div>
   <button onClick=${()=>go('collections')} className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs flex flex-col items-center gap-1">Scroll<${motion.span} className="w-px h-8 bg-white" animate=${{scaleY:[0,1,0]}} transition=${{repeat:Infinity,duration:2}}/></button>
  </section>
 
  <div aria-hidden="true" className="overflow-hidden bg-[#35251E] text-[#F5F1E8] py-4"><div className="marquee s text-2xl whitespace-nowrap">${[0,1].map(i=>html`<span key=${i}>${'Quiet luxury ✦ Timeless tailoring ✦ Made to last ✦ '.repeat(4)}</span>`)}</div></div>
 
- <section id="collections" className="py-28">
-  <div className="max-w-6xl mx-auto px-6 flex justify-between items-end"><${Letters} t="THE COLLECTION" c="s text-5xl sm:text-7xl"/><div className="flex">${[-1,1].map(d=>html`<${Btn} key=${d} label=${d<0?'Previous':'Next'} onClick=${()=>slider.current.scrollBy({left:d*360,behavior:'smooth'})}><${I} n=${d<0?'l':'r'}/><//>`)}</div></div>
-  <div ref=${slider} className="mt-10 flex gap-5 overflow-x-auto snap-x px-6 pb-4">${C.map(([n,s,a,b,ids],i)=>html`<${motion.button} initial=${{opacity:0,x:120,rotate:5}} whileInView=${{opacity:1,x:0,rotate:0}} viewport=${{once:true}} transition=${{duration:.8,delay:i*.15}} whileHover=${{y:-12}} key=${n} onClick=${()=>shop({ids,t:n})} className="group relative shrink-0 snap-center w-[78vw] sm:w-[420px] aspect-[4/5] overflow-hidden rounded-3xl text-left text-white">
-   <div className="absolute inset-0 transition duration-1000 group-hover:scale-110"><img src=${COLLECTION_IMAGES[i]} alt=${n+' luxury fashion collection editorial'} loading="lazy" className="w-full h-full object-cover"/><div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent"/></div>
-   <div className="absolute bottom-0 p-7"><h3 className="s text-4xl">${n}</h3><p className="text-sm opacity-80">${s}</p><span className="inline-block mt-4 border-b border-white text-sm">Explore collection</span></div><//>`)}</div>
- </section>
+ 
 
  <section id="ai-lookbook" className="ai-lookbook py-24 sm:py-32">
   <div className="max-w-6xl mx-auto px-6">
