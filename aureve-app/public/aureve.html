@@ -106,9 +106,9 @@ const EMBED=document.getElementById('data').textContent;
 let D={hero:PHOTOS.hero,story:PHOTOS.story,headline:'DRESS BEYOND TIME.',sub:'Elegance is never loud. It is remembered.',whatsapp:'',bkash:'',nagad:'',paylink:'',delivery:'',contact:'',products:DEF_P,...JSON.parse(EMBED)};
 try{const d=JSON.parse(localStorage.getItem('aureve'));if(d&&d.base===EMBED)D=d.D}catch(e){}
 D.hero=''; // Keep the AUREVE hero image-free: use the blended brand gradient.
-const DEFAULT_PRODUCT_IMAGES=Object.fromEntries(DEF_P.map(p=>[p.id,p.img]));
-D.products=D.products.map(p=>({...p,img:p.img||DEFAULT_PRODUCT_IMAGES[p.id]||'',alt:p.alt||DEFAULT_PRODUCT_IMAGES[p.id]||''}));
-const AUREVE_DEMO_PRODUCTS=DEF_P.map(p=>({...p,description:p.description||'A considered AUREVE essential, designed with refined details and timeless versatility.',sizes:p.sizes||'S, M, L, XL',stock:p.stock||18}));
+const DEFAULT_PRODUCT_IMAGES=Object.fromEntries(DEF_P.map(p=>[p.id,p.img||p.alt||'']));
+D.products=D.products.map(p=>({...p,img:p.img||DEFAULT_PRODUCT_IMAGES[p.id]||p.alt||'',alt:p.alt||DEFAULT_PRODUCT_IMAGES[p.id]||p.img||''}));
+const AUREVE_DEMO_PRODUCTS=DEF_P.map(p=>({...p,img:p.img||p.alt||'',alt:p.alt||p.img||'',description:p.description||'A considered AUREVE essential, designed with refined details and timeless versatility.',sizes:p.sizes||'S, M, L, XL',stock:p.stock||18}));
 const sizesOf=p=>(p.sizes||'').split(',').map(x=>x.trim()).filter(Boolean);
 const num_=v=>Number(String(v||'').replace(/[,৳\s]/g,''));
 const price=p=>num_(p.price)>0?'৳ '+num_(p.price).toLocaleString('en-IN'):'Price on request';
@@ -142,7 +142,7 @@ function TrackOrder(){
  return html`<div className="space-y-3"><h2 className="s text-3xl">Track your order</h2><p className="text-sm text-[#6b5d52]">No account needed. Enter the Order ID and phone number used at checkout.</p><input className=${inp} placeholder="Order ID" value=${orderId} onChange=${e=>setOrderId(e.target.value)}/><input className=${inp} placeholder="Phone number" value=${phone} onChange=${e=>setPhone(e.target.value)}/><button className=${solid} disabled=${busy||!orderId||!phone} onClick=${lookup}>${busy?'Checking…':'Check order status'}</button>${result&&html`<div className="rounded-xl bg-[#E8DFD0] p-4 text-sm"><p>Order: <b>${result.id}</b></p><p>Status: <b>${result.status}</b></p><p>Total: ৳${Number(result.total_amount||0).toLocaleString('en-IN')}</p><p>Placed: ${new Date(result.created_at).toLocaleString()}</p></div>`}${error&&html`<p role="alert" className="text-sm text-red-700">${error}</p>`}</div>`;
 }
 function Checkout({d,bag}){
- const [f,setF]=useState({name:'',phone:'',addr:'',trx:''}),[m,setM]=useState('Cash on delivery'),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[success,setSuccess]=useState('');
+ const [f,setF]=useState({name:'',phone:'',addr:'',trx:''}),[m,setM]=useState('Cash on delivery'),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[success,setSuccess]=useState(''),[placedOrderId,setPlacedOrderId]=useState('');
  const total=bag.every(p=>num_(p.price)>0)?bag.reduce((t,p)=>t+num_(p.price),0):null;
  const num={bKash:d.bkash,Nagad:d.nagad,Rocket:d.rocket}[m], card=m==='Card (SSLCommerz)';
  const methods=['Cash on delivery',d.bkash&&'bKash',d.nagad&&'Nagad',d.rocket&&'Rocket',/^https:\/\//.test(d.paylink)&&'Card (SSLCommerz)'].filter(Boolean);
@@ -160,7 +160,7 @@ function Checkout({d,bag}){
    const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const result=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(result.error||'Database error');
-   setSuccess('আপনার অর্ডার গ্রহণ করা হয়েছে! Order ID: '+result.order.id+' · Status: Pending. Save this ID to track without signing in.');
+   setPlacedOrderId(result.order.id);setSuccess('আপনার অর্ডার গ্রহণ করা হয়েছে! নিচের Order ID টি কপি করে রাখুন।');
   }catch(e){console.error('AUREVE order submission failed:',e);setErr('অর্ডার জমা হয়নি: '+(e.message||'Database error'));}
   finally{setBusy(false);}
  };
@@ -170,7 +170,7 @@ function Checkout({d,bag}){
   ${num&&html`<p className="text-sm">Send Money to ${m} ${num}, then enter the TrxID.</p><input aria-label="Transaction ID" placeholder="TrxID" className=${inp} value=${f.trx} onChange=${e=>setF({...f,trx:e.target.value})}/>`}
   ${card&&html`<a className="underline text-sm block" href=${d.paylink} target="_blank" rel="noopener">Pay securely by card</a>`}
   <button className=${solid} disabled=${busy||!!success} onClick=${order}>${busy?'অর্ডার জমা হচ্ছে…':success?'অর্ডার গ্রহণ করা হয়েছে':'Place order'}</button>
-  ${success&&html`<p role="status" className="text-sm text-green-800">${success}</p>`}
+  ${success&&html`<div role="status" className="rounded-2xl border border-[#7c9a78]/40 bg-[#edf4eb] p-4 text-sm text-[#294b31] space-y-2"><p className="font-semibold">${success}</p><p className="text-xs uppercase tracking-widest">Your Order ID</p><p className="text-lg font-semibold break-all">${placedOrderId}</p><button type="button" className="rounded-full border border-[#294b31] px-4 py-2" onClick=${()=>navigator.clipboard?.writeText(String(placedOrderId))}>Copy Order ID</button><p>Track it from the “Track Order” button at the top of the store using this ID and your checkout phone number.</p></div>`}
   <p role="alert" className="text-sm">${err}</p></div>`}
 
 const COLLECTION_IMAGES=[
@@ -292,7 +292,7 @@ function App(){
   <nav aria-label="Main" className="glass rounded-full max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 py-2">
    <button onClick=${()=>{setMenu(false);leave();setTimeout(()=>scrollTo(0,0),50)}} className="s text-2xl tracking-[.25em]">AUREVE</button>
    <div className="hidden lg:flex gap-7 text-sm">${nav.map(([t,a])=>html`<button key=${t} onClick=${a} className="relative py-1 after:absolute after:left-0 after:bottom-0 after:h-px after:w-0 hover:after:w-full after:bg-current after:transition-all">${t}</button>`)}</div>
-   <div className="flex items-center"><${Btn} label="Search" onClick=${()=>setPanel('search')}><${I} n="search"/><//><a href="/admin" aria-label="Sign in to AUREVE admin dashboard" className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-4 py-2 mx-1 text-[10px] tracking-[.16em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Sign in</a><${Btn} label="Account and wishlist" onClick=${()=>setPanel('account')}><${I} n="user"/><//>
+   <div className="flex items-center"><${Btn} label="Search" onClick=${()=>setPanel('search')}><${I} n="search"/><//><button onClick=${()=>setPanel('track')} className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-3 py-2 mx-1 text-[10px] tracking-[.12em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Track Order</button><a href="/admin" aria-label="Sign in to AUREVE admin dashboard" className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-4 py-2 mx-1 text-[10px] tracking-[.16em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Sign in</a><${Btn} label="Account and wishlist" onClick=${()=>setPanel('account')}><${I} n="user"/><//>
     <${Btn} label=${'Shopping bag, '+bag.length+' items'} onClick=${()=>setPanel('bag')}><${motion.span} key=${bag.length} initial=${{scale:bag.length?1.4:1}} animate=${{scale:1}} className="flex text-sm gap-1"><${I} n="bag"/>${bag.length}<//><//>
     <span className="lg:hidden"><${Btn} label="Menu" onClick=${()=>setMenu(!menu)}><${I} n=${menu?'x':'menu'}/><//></span></div></nav>
   ${menu&&html`<div className="glass lg:hidden rounded-3xl mt-2 p-6 flex flex-col gap-4 s text-3xl">${nav.map(([t,a])=>html`<button key=${t} onClick=${a} className="text-left">${t}</button>`)}</div>`}
