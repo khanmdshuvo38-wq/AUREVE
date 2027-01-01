@@ -40,7 +40,10 @@ export default function Atelier() {
   const [styleNote, setStyleNote] = useState('');
   const [error, setError] = useState('');
   const [loadingProducts, setLoadingProducts] = useState(true);
-  const [consent, setConsent] = useState(false);
+  const [previewEnabled, setPreviewEnabled] = useState(false);
+  const [garmentScale, setGarmentScale] = useState(58);
+  const [garmentX, setGarmentX] = useState(50);
+  const [garmentY, setGarmentY] = useState(47);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const fileRef = useRef(null);
@@ -105,40 +108,11 @@ export default function Atelier() {
       setStyleNote('');
     } catch (err) { setError(err.message); }
   }
-  async function generateTryOn() {
-    if (!photo) return setError('First take a photo or upload a full-body picture.');
-    if (!selectedProduct?.image_url) return setError('Choose a product with an image.');
-    if (!consent) return setError('Please confirm that you agree to send these two images to the AI fitting provider for processing.');
-    setBusy(true);
+  function generateTryOn() {
+    if (!photo || !selectedProduct?.image_url) return setError('Add a photo and choose a product first.');
     setError('');
-    setResult('');
-    setStyleNote('');
-    try {
-      let garmentImage = selectedProduct.image_url;
-      if (garmentImage.startsWith('data:')) garmentImage = await makeImageData(await (await fetch(garmentImage)).blob());
-      const response = await fetch('/api/try-on', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ personImage: photo, garmentImage })
-      });
-      const job = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(job.error || 'AI fitting could not be started.');
-      for (let attempt = 0; attempt < 150; attempt += 1) {
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        const statusResponse = await fetch('/api/try-on?predictionId=' + encodeURIComponent(job.predictionId) + '&stylePredictionId=' + encodeURIComponent(job.stylePredictionId || ''));
-        const status = await statusResponse.json().catch(() => ({}));
-        if (!statusResponse.ok) throw new Error(status.error || 'Could not check the AI fitting status.');
-        if (status.error) throw new Error(status.error);
-        if (status.done) {
-          setResult(status.imageUrl);
-          setStyleNote(status.styleNote || 'The AI preview is ready. Check the colour in natural daylight too; screens and lighting can change how shades appear.');
-          return;
-        }
-      }
-      throw new Error('This fitting is taking longer than expected. Please try again in a moment.');
-    } catch (err) {
-      setError(err.message || 'Something went wrong. Please try again.');
-    } finally { setBusy(false); }
+    setPreviewEnabled(true);
+    setStyleNote('Free overlay preview only — not AI garment replacement. Transparent product images work best. Adjust the garment position and size below.');
   }
 
   return <main className="tryon-shell">
@@ -163,7 +137,7 @@ export default function Atelier() {
       .tryon-btn.primary{background:#b99a68;color:#1c1510;border-color:#d9bd8b}
       .tryon-btn:disabled{opacity:.45;cursor:not-allowed}
       .tryon-preview{min-height:320px;max-height:560px;display:grid;place-items:center;overflow:hidden;border-radius:13px;background:radial-gradient(ellipse at 50% 30%,#66503b,#2a211a 70%);border:1px solid #b99a6833;position:relative}
-      .tryon-preview img{width:100%;height:100%;max-height:560px;object-fit:contain}
+      .tryon-preview img{width:100%;height:100%;max-height:560px;object-fit:contain}.tryon-photo-stage{position:relative;width:100%;height:100%;min-height:320px;display:grid;place-items:center}.tryon-photo-stage>.tryon-person{width:100%;height:100%;max-height:560px;object-fit:contain}.tryon-garment-overlay{position:absolute;max-height:82%;object-fit:contain;pointer-events:none}.tryon-adjust{display:grid;gap:9px;margin-top:14px}.tryon-adjust label{display:flex;justify-content:space-between;font-size:10px}.tryon-adjust input{width:100%;accent-color:#b99a68}
       .tryon-preview video{width:100%;max-height:560px;object-fit:contain;transform:scaleX(-1)}
       .tryon-placeholder{text-align:center;padding:32px;color:#d5c4aa}
       .tryon-placeholder .symbol{font:54px 'Cormorant Garamond';color:#c6a978}
@@ -186,7 +160,7 @@ export default function Atelier() {
       @media(max-width:780px){.tryon-header{height:62px}.tryon-hero{padding:34px 18px 16px}.tryon-layout{grid-template-columns:1fr;width:calc(100% - 24px);gap:14px;margin:14px auto}.tryon-panel{padding:16px}.tryon-preview{min-height:270px}.tryon-products{grid-template-columns:repeat(2,minmax(0,1fr));max-height:400px}.tryon-hero p{font-size:11px}}
     `}</style>
     <header className="tryon-header"><a className="tryon-brand" href="/">AUREVE</a><a className="tryon-link" href="/">Back to Store ↗</a></header>
-    <section className="tryon-hero"><div className="tryon-kicker">AUREVE · AI FITTING EXPERIENCE</div><h1>Try it. See yourself.</h1><p>Choose a piece from the collection, add your photo, and let AI create a personal styling preview.</p></section>
+    <section className="tryon-hero"><div className="tryon-kicker">AUREVE · AI FITTING EXPERIENCE</div><h1>Try it. See yourself.</h1><p>Choose a piece from the collection, add your photo, and position the garment for a free outfit preview.</p></section>
     <section className="tryon-layout">
       <div className="tryon-panel">
         <h2>01 / Your fitting photo</h2><p className="tryon-sub">A clear, full-body front-facing photo in good light gives the best result. You can use your camera or upload a photo.</p>
@@ -196,17 +170,16 @@ export default function Atelier() {
           <input ref={fileRef} className="tryon-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>choosePhoto(e.target.files?.[0])}/>
         </div>
         <div className="tryon-preview">
-          {cameraOn ? <video ref={videoRef} autoPlay playsInline muted/> : photo ? <img src={photo} alt="Your selected fitting photo"/> : <div className="tryon-placeholder"><div className="symbol">A</div><div className="tryon-kicker">YOUR PHOTO GOES HERE</div><p>Stand facing the camera with your outfit visible from shoulders to feet.</p></div>}
+          {cameraOn ? <video ref={videoRef} autoPlay playsInline muted/> : photo ? <div className="tryon-photo-stage"><img className="tryon-person" src={photo} alt="Your selected fitting photo"/>{previewEnabled && selectedProduct?.image_url && <img className="tryon-garment-overlay" src={selectedProduct.image_url} alt="Garment overlay" style={{width:garmentScale+"%",left:garmentX+"%",top:garmentY+"%",transform:"translate(-50%,-50%)"}}/>}</div> : <div className="tryon-placeholder"><div className="symbol">A</div><div className="tryon-kicker">YOUR PHOTO GOES HERE</div><p>Stand facing the camera with your outfit visible from shoulders to feet.</p></div>}
         </div>
         {photoName && <p className="tryon-sub" style={{margin:'9px 0 0'}}>Selected: {photoName}</p>}
-        <label className="tryon-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/><span>I agree to send my photo and the selected product image to Replicate for AI processing. Images may be processed by the provider; do not upload someone else's photo without permission.</span></label>
         {error && <div className="tryon-error">{error}</div>}
-        <button className="tryon-btn primary" style={{width:'100%',marginTop:16,padding:14}} onClick={generateTryOn} disabled={busy || !photo || !selectedProduct}>{busy?'Creating your AI fitting…':'✦ Generate my try-on'}</button>
-        {busy && <div className="tryon-loading">AI IS PREPARING YOUR LOOK · PLEASE WAIT</div>}
-        {result && <div className="tryon-result"><h3>Your AUREVE look</h3><img src={result} alt="AI virtual try-on result"/><a className="tryon-btn" style={{display:'inline-block',marginTop:12,textDecoration:'none'}} href={result} target="_blank" rel="noreferrer">Open full image ↗</a>{styleNote && <div className="tryon-note"><div className="tryon-kicker" style={{marginBottom:7}}>AI STYLE NOTE</div>{styleNote}</div>}</div>}
+        <button className="tryon-btn primary" style={{width:'100%',marginTop:16,padding:14}} onClick={generateTryOn} disabled={!photo || !selectedProduct}>{previewEnabled?'↻ Update free preview':'✦ Preview this outfit — Free'}</button>
+        {previewEnabled && <div className="tryon-adjust"><label>Garment size <span>{garmentScale}%</span></label><input type="range" min="20" max="100" value={garmentScale} onChange={e=>setGarmentScale(Number(e.target.value))}/><label>Horizontal position <span>{garmentX}%</span></label><input type="range" min="10" max="90" value={garmentX} onChange={e=>setGarmentX(Number(e.target.value))}/><label>Vertical position <span>{garmentY}%</span></label><input type="range" min="10" max="90" value={garmentY} onChange={e=>setGarmentY(Number(e.target.value))}/></div>}
+        {styleNote && <div className="tryon-note"><div className="tryon-kicker">FREE PREVIEW</div>{styleNote}</div>}
       </div>
       <div className="tryon-panel">
-        <h2>02 / Select your piece</h2><p className="tryon-sub">Choose a product from the live AUREVE catalogue. The selected product image will be used as the garment reference.</p>
+        <h2>02 / Select your piece</h2><p className="tryon-sub">Choose a product from the live AUREVE catalogue. Transparent-background product images give the cleanest preview.</p>
         {loadingProducts ? <div className="tryon-loading">LOADING COLLECTION…</div> : products.length ? <div className="tryon-products">{products.map(product=><button key={product.id} className="tryon-product" aria-pressed={String(selected)===String(product.id)} onClick={()=>{setSelected(String(product.id));setResult('');setStyleNote('');}}><img src={product.image_url} alt={product.name} loading="lazy"/><strong>{product.name}</strong><span>{formatPrice(product.price)}</span></button>)}</div> : <div className="tryon-error">No product images are available yet. Add product photos in the AUREVE Admin dashboard.</div>}
         {selectedProduct && <div className="tryon-note"><div className="tryon-kicker" style={{marginBottom:6}}>SELECTED PIECE</div><strong>{selectedProduct.name}</strong><div style={{marginTop:4}}>{formatPrice(selectedProduct.price)}</div></div>}
         <p className="tryon-sub" style={{marginTop:16,marginBottom:0}}>Tip: Use a clean product photo showing the garment clearly. The AI preview is for styling inspiration, not a guaranteed size or fit measurement.</p>
