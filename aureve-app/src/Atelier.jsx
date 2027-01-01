@@ -53,7 +53,7 @@ function Room() {
     <mesh position={[-3.85, 0.85, 1.5]}><sphereGeometry args={[0.28, 20, 16]} /><meshStandardMaterial color="#5d6747" roughness={0.95} /></mesh>
     <pointLight position={[-2.5, 4.2, 1.8]} intensity={95} distance={8} color="#f4d6a1" />
     <pointLight position={[2.8, 4.2, 0.4]} intensity={85} distance={8} color="#eac58e" />
-    <spotLight position={[0, 4.6, 1]} target-position={[0, 1, 0]} angle={0.55} penumbra={0.7} intensity={95} color="#ffe4bd" castShadow />
+    <spotLight position={[0, 4.6, 1]} angle={0.55} penumbra={0.7} intensity={95} color="#ffe4bd" castShadow />
   </group>;
 }
 
