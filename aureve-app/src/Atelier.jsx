@@ -159,7 +159,14 @@ export default function Atelier() {
       .atelier-loader-mark{width:54px;height:54px;border:1px solid #b99a68;border-radius:50%;display:grid;place-items:center;font:28px 'Cormorant Garamond';animation:atelierPulse 1.4s ease-in-out infinite}
       @keyframes atelierPulse{50%{box-shadow:0 0 30px #b99a6850;opacity:.65}}
       .atelier-fallback{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#59402c,#19120f 70%)}
-      .atelier-fallback-card{max-width:390px;text-align:center;padding:28px;border:1px solid #b99a6860;background:#211813e8;border-radius:18px}
+      .atelier-fallback-card{max-width:520px;text-align:center;padding:28px;border:1px solid #b99a6860;background:#211813e8;border-radius:18px}
+      .atelier-2d-figure{height:240px;width:180px;margin:18px auto 10px;position:relative;display:flex;align-items:center;flex-direction:column;filter:drop-shadow(0 10px 18px #0008)}
+      .atelier-2d-head{width:42px;height:48px;border-radius:48% 48% 44% 44%;background:linear-gradient(120deg,#d2c3ad,#8c7c69);border:1px solid #e5d6c2}
+      .atelier-2d-neck{height:17px;width:18px;background:#b7a58e}
+      .atelier-2d-body{height:94px;width:92px;background:linear-gradient(110deg,#d6c8b4,#8c7c69);clip-path:polygon(22% 0,78% 0,100% 23%,84% 100%,16% 100%,0 23%);border:1px solid #e5d6c2}
+      .atelier-2d-arms{position:absolute;top:65px;width:154px;height:22px;border-radius:30px;background:linear-gradient(90deg,#9e8b76,#d2c3ad,#9e8b76);transform:rotate(7deg)}
+      .atelier-2d-legs{display:flex;gap:9px;margin-top:-1px}
+      .atelier-2d-legs span{width:31px;height:82px;border-radius:4px 4px 9px 9px;background:linear-gradient(90deg,#897966,#d2c3ad,#897966)}
       .atelier-fallback-card h2{font:36px 'Cormorant Garamond';margin:0 0 10px;color:#eadcc7}
       @media(max-width:760px){.atelier-top{height:62px}.atelier-brand{font-size:23px}.atelier-stage{height:calc(100svh - 62px);min-height:520px}.atelier-label{top:18px}.atelier-label h1{font-size:34px}.atelier-controls{top:auto;bottom:118px;left:12px;right:12px;max-width:none;justify-content:center}.atelier-controls .atelier-glass{padding:9px 11px;font-size:9px}.atelier-bottom{left:16px;right:16px;bottom:18px;align-items:end}.atelier-note{font-size:9px;max-width:190px}.atelier-sheet{display:block;position:absolute;bottom:0;left:0;right:0;z-index:4;padding:14px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#211813e8,#17110ff7);border-top:1px solid #b99a6855;border-radius:22px 22px 0 0;transform:translateY(calc(100% - 54px));transition:transform .4s}.atelier-sheet.open{transform:translateY(0)}.atelier-sheet button{color:#eadcc7}.atelier-bottom{bottom:72px}.atelier-label p{font-size:8px}}
       @media(prefers-reduced-motion:reduce){.atelier-glass,.atelier-sheet{transition:none}}
@@ -173,7 +180,7 @@ export default function Atelier() {
       <div className="atelier-canvas">
         {webgl ? <Canvas shadows camera={{ position: presets.Front, fov: 37 }} dpr={[1, 1.6]}>
           <Suspense fallback={<Loading />}><Scene gender={gender} autoRotate={autoRotate} preset={preset} setPreset={setPreset} /></Suspense>
-        </Canvas> : <div className="atelier-fallback"><div className="atelier-fallback-card"><h2>Your fitting room awaits</h2><p>WebGL is unavailable in this browser. The 3D preview will appear on a device with hardware acceleration enabled.</p></div></div>}
+        </Canvas> : <div className="atelier-fallback"><div className="atelier-fallback-card"><p className="atelier-kicker">AUREVE · 2D PREVIEW</p><div className="atelier-2d-figure" role="img" aria-label="2D placeholder mannequin"><span className="atelier-2d-head"/><span className="atelier-2d-neck"/><span className="atelier-2d-arms"/><span className="atelier-2d-body"/><span className="atelier-2d-legs"><i/><i/></span></div><h2>Your fitting room awaits</h2><p>WebGL is unavailable, so this lightweight 2D mannequin preview is shown instead.</p></div></div>}
       </div>
       <div className="atelier-label"><p>Private fitting room · Phase 01</p><h1>Make Your<br/><i>Own Style.</i></h1><p>Vintage atelier · London</p></div>
       <div className="atelier-controls" aria-label="Fitting room controls">
