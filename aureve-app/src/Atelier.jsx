@@ -57,34 +57,68 @@ function Room() {
   </group>;
 }
 
-function Mannequin({ gender }) {
+function Mannequin({ gender, top, bottom, color }) {
   const ref = useRef();
   const feminine = gender === 'Female';
+  const skin = '#b99d83';
+  const cloth = color;
+  const mat = (c, roughness = 0.72) => <meshStandardMaterial color={c} roughness={roughness} />;
   useFrame((state) => {
     if (ref.current) {
-      ref.current.position.y = 0.05 + Math.sin(state.clock.elapsedTime * 1.15) * 0.018;
-      ref.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.34) * 0.035;
+      ref.current.position.y = 0.05 + Math.sin(state.clock.elapsedTime * 1.15) * 0.012;
+      ref.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.34) * 0.025;
     }
   });
-  const skin = '#c7b9a4';
-  return <group ref={ref} position={[0, 0.55, 0]}>
-    <mesh position={[0, 2.85, 0]} castShadow><sphereGeometry args={[0.22, 32, 32]} /><meshStandardMaterial color={skin} roughness={0.43} /></mesh>
-    <mesh position={[0, 2.58, 0]}><cylinderGeometry args={[0.075, 0.09, 0.2, 20]} /><meshStandardMaterial color={skin} roughness={0.45} /></mesh>
-    <mesh position={[0, 1.95, 0]} castShadow><sphereGeometry args={[1, 32, 32]} /><meshStandardMaterial color="#24211e" roughness={0.8} /></mesh>
-    <mesh position={[0, 2.05, 0]} scale={[feminine ? 0.38 : 0.47, 0.55, 0.23]} castShadow><sphereGeometry args={[1, 32, 24]} /><meshStandardMaterial color={skin} roughness={0.48} /></mesh>
-    <mesh position={[0, 1.48, 0]} scale={[feminine ? 0.26 : 0.31, 0.32, 0.2]}><sphereGeometry args={[1, 24, 20]} /><meshStandardMaterial color={skin} roughness={0.48} /></mesh>
-    <mesh position={[0, 1.13, 0]} scale={[feminine ? 0.34 : 0.29, 0.4, 0.22]}><sphereGeometry args={[1, 24, 20]} /><meshStandardMaterial color={skin} roughness={0.48} /></mesh>
-    {[-1, 1].map((side) => <group key={side} position={[side * (feminine ? 0.47 : 0.52), 2.25, 0]}>
-      <mesh rotation={[0, 0, side * -0.12]} position={[side * 0.13, -0.36, 0]} castShadow><capsuleGeometry args={[0.115, 0.48, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.48} /></mesh>
-      <mesh position={[side * 0.22, -0.83, 0]} castShadow><capsuleGeometry args={[0.09, 0.42, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.48} /></mesh>
-      <mesh position={[side * 0.22, -1.13, 0.03]}><sphereGeometry args={[0.105, 18, 14]} /><meshStandardMaterial color={skin} roughness={0.48} /></mesh>
+  const limb = (a, b, radius, material, scale = [1,1,1]) => {
+    const mid = [(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
+    const len = Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+    return <mesh position={mid} scale={scale} rotation={[0,0,Math.atan2(b[0]-a[0],b[1]-a[1])]} castShadow><capsuleGeometry args={[radius,Math.max(.01,len-radius*2),8,16]}/>{material}</mesh>;
+  };
+  const topColor = top === 'No top' ? skin : cloth;
+  const bottomColor = bottom === 'No trousers' ? skin : (bottom === 'Black denim' ? '#17191d' : bottom === 'Stone chinos' ? '#b9aa8e' : '#252c3a');
+  return <group ref={ref} position={[0,0.55,0]}>
+    {/* head, neck and sculpted upper body */}
+    <mesh position={[0,2.88,0]} scale={[.22,.29,.22]} castShadow><sphereGeometry args={[1,32,32]}/>{mat(skin,.48)}</mesh>
+    <mesh position={[0,2.57,0]} scale={[.095,.19,.10]}><cylinderGeometry args={[.8,.9,1,24]}/>{mat(skin)}</mesh>
+    <mesh position={[0,2.02,0]} scale={[feminine?.39:.48,.57,.245]} castShadow><sphereGeometry args={[1,40,32]}/>{mat(topColor)}</mesh>
+    <mesh position={[0,1.48,0]} scale={[feminine?.27:.32,.32,.205]} castShadow><sphereGeometry args={[1,32,24]}/>{mat(topColor)}</mesh>
+    <mesh position={[0,1.13,0]} scale={[feminine?.34:.30,.39,.23]} castShadow><sphereGeometry args={[1,32,24]}/>{mat(topColor)}</mesh>
+    {/* visible chest, deltoids and six-pack when shirtless */}
+    {top === 'No top' && <>
+      {[-1,1].map(side=><group key={'pec'+side}>
+        <mesh position={[side*.225,2.20,.195]} scale={[.245,.19,.095]} rotation={[0,0,side*-.12]} castShadow><sphereGeometry args={[1,28,20]}/>{mat(skin,.5)}</mesh>
+        <mesh position={[side*.13,1.76,.205]} scale={[.105,.115,.065]}><sphereGeometry args={[1,20,16]}/>{mat(skin,.5)}</mesh>
+        <mesh position={[side*.13,1.55,.19]} scale={[.105,.11,.06]}><sphereGeometry args={[1,20,16]}/>{mat(skin,.5)}</mesh>
+      </group>)}
+      <mesh position={[0,1.86,.215]} scale={[.012,.32,.012]}><boxGeometry args={[1,1,1]}/>{mat('#8f7664')}</mesh>
+    </>}
+    {/* muscular arms */}
+    {[-1,1].map(side=><group key={'arm'+side}>
+      <mesh position={[side*.49,2.27,0]} scale={[.205,.22,.205]} castShadow><sphereGeometry args={[1,28,20]}/>{mat(topColor)}</mesh>
+      {limb([side*.50,2.24,0],[side*.66,1.77,.015],.145,mat(topColor),[1,1.05,1])}
+      <mesh position={[side*.66,1.78,.015]} scale={[.14,.16,.14]}><sphereGeometry args={[1,24,18]}/>{mat(topColor)}</mesh>
+      {limb([side*.67,1.73,.01],[side*.72,1.25,.06],.105,mat(topColor),[1,1.1,1])}
+      <mesh position={[side*.72,1.12,.09]} scale={[.105,.15,.07]}><sphereGeometry args={[1,22,16]}/>{mat(skin)}</mesh>
     </group>)}
-    {[-1, 1].map((side) => <group key={side} position={[side * (feminine ? 0.17 : 0.2), 1.02, 0]}>
-      <mesh position={[0, -0.43, 0]} castShadow><capsuleGeometry args={[feminine ? 0.12 : 0.145, 0.58, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.48} /></mesh>
-      <mesh position={[0, -1.02, 0.02]} castShadow><capsuleGeometry args={[0.105, 0.62, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.48} /></mesh>
-      <mesh position={[0, -1.38, 0.12]} scale={[0.14, 0.08, 0.28]}><sphereGeometry args={[1, 18, 14]} /><meshStandardMaterial color="#211a16" roughness={0.6} /></mesh>
+    {/* athletic legs */}
+    {[-1,1].map(side=><group key={'leg'+side}>
+      <mesh position={[side*.17,.99,0]} scale={[.19,.28,.21]} castShadow><sphereGeometry args={[1,28,20]}/>{mat(bottomColor)}</mesh>
+      {limb([side*.17,.95,0],[side*.19,.37,.015],.145,mat(bottomColor),[1.08,1,1])}
+      <mesh position={[side*.19,.36,.015]} scale={[.12,.13,.13]}><sphereGeometry args={[1,22,16]}/>{mat(bottomColor)}</mesh>
+      {limb([side*.19,.32,.02],[side*.19,-.35,.04],.105,mat(bottomColor),[1,1.05,1])}
+      <mesh position={[side*.19,-.43,.15]} scale={[.14,.075,.27]}><sphereGeometry args={[1,22,16]}/>{mat('#211a16')}</mesh>
     </group>)}
-    <mesh position={[0, 3.12, 0]} scale={[0.235, 0.09, 0.23]}><sphereGeometry args={[1, 24, 16]} /><meshStandardMaterial color="#28211b" roughness={0.78} /></mesh>
+    {/* garments are layered over the anatomical base */}
+    {top !== 'No top' && <group>
+      <mesh position={[0,2.04,.015]} scale={[feminine?.405:.50,.59,.27]} castShadow><sphereGeometry args={[1,40,32]}/>{mat(topColor,.82)}</mesh>
+      {[-1,1].map(side=><mesh key={side} position={[side*.51,2.16,0]} rotation={[0,0,side*-.16]} scale={[.19,.36,.19]} castShadow><capsuleGeometry args={[1,.18,8,16]}/>{mat(topColor,.82)}</mesh>)}
+      {top === 'Tailored jacket' && <><mesh position={[0,2.0,.255]} scale={[.025,.55,.012]}><boxGeometry args={[1,1,1]}/>{mat('#b99a68',.35)}</mesh>{[1.8,1.95,2.1].map(y=><mesh key={y} position={[.12,y,.27]}><sphereGeometry args={[.025,12,10]}/>{mat('#c4a46d',.3)}</mesh>)}</>}
+    </group>}
+    {bottom !== 'No trousers' && <>
+      {[-1,1].map(side=><mesh key={side} position={[side*.17,.87,.01]} scale={[.205,.51,.235]} castShadow><capsuleGeometry args={[1,.05,8,20]}/>{mat(bottomColor,.84)}</mesh>)}
+      <mesh position={[0,1.18,.005]} scale={[.34,.22,.24]}><sphereGeometry args={[1,28,20]}/>{mat(bottomColor,.84)}</mesh>
+    </>}
+    <mesh position={[0,3.17,0]} scale={[.23,.10,.23]}><sphereGeometry args={[1,24,16]}/>{mat('#30241d')}</mesh>
   </group>;
 }
 
@@ -96,7 +130,7 @@ function Podium() {
   </group>;
 }
 
-function Scene({ gender, autoRotate, preset, setPreset }) {
+function Scene({ gender, autoRotate, preset, setPreset, top, bottom, color }) {
   const controls = useRef();
   useEffect(() => {
     const position = presets[preset] || presets.Front;
@@ -112,7 +146,7 @@ function Scene({ gender, autoRotate, preset, setPreset }) {
     <ambientLight intensity={0.7} color="#e8d7bd" />
     <Room />
     <Podium />
-    <Mannequin gender={gender} />
+    <Mannequin gender={gender} top={top} bottom={bottom} color={color} />
     <ContactShadows position={[0, 0.04, 0]} opacity={0.48} scale={5} blur={2.5} far={3} />
     <Environment preset="apartment" />
     <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.075} enablePan={false} minDistance={3.2} maxDistance={8.2} minPolarAngle={0.75} maxPolarAngle={1.9} autoRotate={autoRotate} autoRotateSpeed={0.65} target={[0, 1.55, 0]} />
@@ -128,7 +162,7 @@ export default function Atelier() {
   const [autoRotate, setAutoRotate] = useState(false);
   const [preset, setPreset] = useState('Front');
   const [webgl, setWebgl] = useState(true);
-  const [mobilePanel, setMobilePanel] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState(false);\n  const [top, setTop] = useState('Tailored jacket');\n  const [bottom, setBottom] = useState('Classic trousers');\n  const [color, setColor] = useState('#26384b');
   useEffect(() => {
     try {
       const canvas = document.createElement('canvas');
@@ -155,6 +189,14 @@ export default function Atelier() {
       .atelier-bottom>*{pointer-events:auto}
       .atelier-note{font-size:10px;letter-spacing:.13em;color:#bba98f;line-height:1.8}
       .atelier-sheet{display:none}
+      .atelier-wardrobe{position:absolute;z-index:3;left:clamp(18px,4vw,54px);top:210px;width:230px;padding:16px;border:1px solid #b99a6855;border-radius:15px;background:#1c1511d9;backdrop-filter:blur(18px);box-shadow:0 15px 40px #0005}
+      .atelier-wardrobe h3{font:24px 'Cormorant Garamond';margin:0 0 12px;color:#eadcc7}
+      .atelier-wardrobe label{display:block;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#b99a68;margin:12px 0 6px}
+      .atelier-wardrobe select{width:100%;padding:10px;background:#30231d;color:#eee4d4;border:1px solid #806747;border-radius:8px;font:11px Manrope}
+      .atelier-swatches{display:flex;gap:8px;margin-top:9px}
+      .atelier-swatch{width:23px;height:23px;border-radius:50%;border:1px solid #ffffff80;cursor:pointer}
+      .atelier-swatch[aria-pressed=true]{outline:2px solid #d7b77e;outline-offset:3px}
+      @media(max-width:760px){.atelier-wardrobe{top:auto;bottom:75px;left:12px;width:calc(100% - 24px);padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.atelier-wardrobe h3{grid-column:1/-1;font-size:21px;margin-bottom:2px}.atelier-wardrobe label{margin:6px 0}.atelier-wardrobe .atelier-swatches{grid-column:1/-1}}
       .atelier-loader{display:flex;flex-direction:column;align-items:center;gap:14px;color:#eadcc7;font-size:10px;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap}
       .atelier-loader-mark{width:54px;height:54px;border:1px solid #b99a68;border-radius:50%;display:grid;place-items:center;font:28px 'Cormorant Garamond';animation:atelierPulse 1.4s ease-in-out infinite}
       @keyframes atelierPulse{50%{box-shadow:0 0 30px #b99a6850;opacity:.65}}
@@ -179,16 +221,22 @@ export default function Atelier() {
     <section className="atelier-stage" aria-label="AUREVE three-dimensional fitting room">
       <div className="atelier-canvas">
         {webgl ? <Canvas shadows camera={{ position: presets.Front, fov: 37 }} dpr={[1, 1.6]}>
-          <Suspense fallback={<Loading />}><Scene gender={gender} autoRotate={autoRotate} preset={preset} setPreset={setPreset} /></Suspense>
+          <Suspense fallback={<Loading />}><Scene gender={gender} autoRotate={autoRotate} preset={preset} setPreset={setPreset} top={top} bottom={bottom} color={color} /></Suspense>
         </Canvas> : <div className="atelier-fallback"><div className="atelier-fallback-card"><p className="atelier-kicker">AUREVE · 2D PREVIEW</p><div className="atelier-2d-figure" role="img" aria-label="2D placeholder mannequin"><span className="atelier-2d-head"/><span className="atelier-2d-neck"/><span className="atelier-2d-arms"/><span className="atelier-2d-body"/><span className="atelier-2d-legs"><i/><i/></span></div><h2>Your fitting room awaits</h2><p>WebGL is unavailable, so this lightweight 2D mannequin preview is shown instead.</p></div></div>}
       </div>
       <div className="atelier-label"><p>Private fitting room · Phase 01</p><h1>Make Your<br/><i>Own Style.</i></h1><p>Vintage atelier · London</p></div>
+      <aside className="atelier-wardrobe" aria-label="Wardrobe selector">
+        <h3>Wardrobe rail</h3>
+        <div><label htmlFor="at-top">Top</label><select id="at-top" value={top} onChange={e=>setTop(e.target.value)}><option>Tailored jacket</option><option>Classic shirt</option><option>Minimal tee</option><option>No top</option></select></div>
+        <div><label htmlFor="at-bottom">Bottom</label><select id="at-bottom" value={bottom} onChange={e=>setBottom(e.target.value)}><option>Classic trousers</option><option>Black denim</option><option>Stone chinos</option><option>No trousers</option></select></div>
+        <label>Fabric colour</label><div className="atelier-swatches">{['#26384b','#17191d','#8a2927','#d0c2a7','#59604b'].map(c=><button key={c} className="atelier-swatch" style={{background:c}} aria-label={'Select fabric colour '+c} aria-pressed={color===c} onClick={()=>setColor(c)}/>)}</div>
+      </aside>
       <div className="atelier-controls" aria-label="Fitting room controls">
         <button className="atelier-glass" onClick={() => setGender(g => g === 'Male' ? 'Female' : 'Male')} aria-label="Switch mannequin model">Model · {gender}</button>
         {Object.keys(presets).map(name => <button key={name} className="atelier-glass" aria-pressed={preset === name} onClick={() => setPreset(name)}>{name}</button>)}
         <button className="atelier-glass" aria-pressed={autoRotate} onClick={() => setAutoRotate(v => !v)}>{autoRotate ? 'Pause turn' : 'Auto rotate'}</button>
       </div>
-      <div className="atelier-bottom"><div className="atelier-note">DRAG TO ROTATE · SCROLL TO ZOOM<br/>A PLACEHOLDER MANNEQUIN — REAL MODEL ASSET PENDING</div><div className="atelier-kicker">AUREVE / ATELIER 001</div></div>
+      <div className="atelier-bottom"><div className="atelier-note">DRAG TO ROTATE · SCROLL TO ZOOM<br/>ANATOMICAL 3D PREVIEW · WARDROBE SELECTOR</div><div className="atelier-kicker">AUREVE / ATELIER 001</div></div>
       <div className={`atelier-sheet ${mobilePanel ? 'open' : ''}`}>
         <button onClick={() => setMobilePanel(v => !v)} className="atelier-glass" style={{width:'100%'}} aria-expanded={mobilePanel}>Phase 01 · Room & Model {mobilePanel ? '−' : '+'}</button>
         {mobilePanel && <p style={{fontSize:11,lineHeight:1.8,color:'#c9b99f',marginTop:12}}>The wardrobe and outfit builder arrive in Phase 02. Your mannequin can already be rotated, zoomed and viewed from preset angles.</p>}
