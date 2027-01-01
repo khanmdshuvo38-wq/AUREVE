@@ -57,74 +57,47 @@ function Room() {
   </group>;
 }
 
-const HUMAN_MODEL_URL = 'https://cdn.mint.gg/owned-artifacts/9cac30e546625e245083cfa106f9b263fbd166582b8c48ba0afaa549f6f3f3cc';
-
-function Mannequin({ modelRotation, autoRotate, topStyle, bottomStyle, clothColor }) {
-  const ref = useRef();
-  const { scene } = useGLTF(HUMAN_MODEL_URL);
-  const human = useMemo(() => {
-    const clone = scene.clone(true);
-    clone.traverse((node) => {
-      if (node.isMesh) {
-        node.castShadow = true;
-        node.receiveShadow = true;
-      }
-    });
-    return clone;
-  }, [scene]);
-  const bounds = useMemo(() => new THREE.Box3().setFromObject(human), [human]);
-  const dimensions = useMemo(() => bounds.getSize(new THREE.Vector3()), [bounds]);
-  const center = useMemo(() => bounds.getCenter(new THREE.Vector3()), [bounds]);
-  const clothing = useMemo(() => {
-    const group = new THREE.Group();
-    const h = dimensions.y || 3.5;
-    const w = dimensions.x || 1;
-    const d = dimensions.z || w * 0.55;
-    const skinTop = bounds.min.y + h * 0.78;
-    const waist = bounds.min.y + h * 0.51;
-    const legStart = bounds.min.y + h * 0.49;
-    const ankle = bounds.min.y + h * 0.04;
-    const fabric = new THREE.MeshStandardMaterial({ color: clothColor, roughness: 0.82, metalness: 0.02 });
-    const seam = new THREE.MeshStandardMaterial({ color: '#17191d', roughness: 0.9 });
-    if (topStyle !== 'None') {
-      const topHeight = skinTop - waist;
-      const topMesh = new THREE.Mesh(new THREE.CylinderGeometry(w * (topStyle === 'Overshirt' ? 0.205 : 0.18), w * 0.145, topHeight, 24, 1, false), fabric);
-      topMesh.position.set(center.x, (skinTop + waist) / 2, center.z);
-      topMesh.scale.z = Math.max(0.65, d / Math.max(w, 0.01));
-      topMesh.castShadow = true;
-      group.add(topMesh);
-      if (topStyle === 'Tailored jacket' || topStyle === 'Overshirt') {
-        const lapel = new THREE.Mesh(new THREE.BoxGeometry(w * 0.035, topHeight * 0.72, d * 0.04), seam);
-        lapel.position.set(center.x, (skinTop + waist) / 2, center.z + d * 0.49);
-        group.add(lapel);
-      }
-    }
-    if (bottomStyle !== 'None') {
-      const pantHeight = legStart - ankle;
-      [-1, 1].forEach((side) => {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.072, w * 0.052, pantHeight, 18), fabric);
-        leg.position.set(center.x + side * w * 0.105, (legStart + ankle) / 2, center.z);
-        leg.castShadow = true;
-        group.add(leg);
-      });
-    }
-    return group;
-  }, [bounds, center, dimensions, topStyle, bottomStyle, clothColor]);
-
-  useFrame((state) => {
-    if (!ref.current) return;
-    ref.current.rotation.y = modelRotation + (autoRotate ? state.clock.elapsedTime * 0.8 : 0);
-  });
-
-  return <group ref={ref}>
-    <group position={[-center.x, -bounds.min.y + 0.53, -center.z]}>
-      <primitive object={human} />
-      <primitive object={clothing} />
-    </group>
-  </group>;
+const GARMENTS = [
+  { id:'jacket', name:'Tailored Jacket', kind:'jacket', tone:'#26384b' },
+  { id:'shirt', name:'Oxford Shirt', kind:'shirt', tone:'#e9e4d9' },
+  { id:'overshirt', name:'Overshirt', kind:'overshirt', tone:'#68766f' },
+  { id:'trousers', name:'Classic Trousers', kind:'trousers', tone:'#25272b' },
+];
+function garmentGeometry(kind) {
+  const s=new THREE.Shape();
+  if(kind==='trousers'){s.moveTo(-.42,.04);s.lineTo(.42,.04);s.lineTo(.38,-.42);s.lineTo(.12,-1.48);s.lineTo(-.08,-1.48);s.lineTo(-.02,-.58);s.lineTo(-.12,-1.48);s.lineTo(-.34,-1.48);s.lineTo(-.38,-.42);s.closePath();}
+  else {const shoulder=kind==='jacket'?.55:.49, waist=kind==='overshirt'?.43:.38;s.moveTo(-waist,-.82);s.lineTo(-.48,-.82);s.lineTo(-.52,-.16);s.lineTo(-shoulder,.47);s.lineTo(-.23,.62);s.lineTo(-.12,.48);s.lineTo(.12,.48);s.lineTo(.23,.62);s.lineTo(shoulder,.47);s.lineTo(.52,-.16);s.lineTo(.48,-.82);s.lineTo(waist,-.82);s.closePath();}
+  return new THREE.ExtrudeGeometry(s,{depth:.13,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.025});
 }
-useGLTF.preload(HUMAN_MODEL_URL);
-
+function Hanger(){
+ const pts=[new THREE.Vector3(-.48,0,0),new THREE.Vector3(0,.34,0),new THREE.Vector3(.48,0,0),new THREE.Vector3(-.48,0,0)];
+ const geometry=new THREE.BufferGeometry().setFromPoints(pts);
+ return <group><primitive object={new THREE.Line(geometry,new THREE.LineBasicMaterial({color:'#c6cdd0'}))}/><mesh position={[0,.34,0]}><torusGeometry args={[.075,.012,8,18,Math.PI*1.7]}/><meshStandardMaterial color="#c6cdd0" metalness={.92} roughness={.2}/></mesh></group>;
+}
+function HangingGarment({item,index,selected,color,onSelect}) {
+ const material=useMemo(()=>new THREE.MeshStandardMaterial({color,roughness:.82,metalness:.02}),[color]);
+ const geometry=useMemo(()=>garmentGeometry(item.kind),[item.kind]);
+ const x=(index-1.5)*1.42;
+ return <group position={[x,2.85,0]} onClick={e=>{e.stopPropagation();onSelect(item.id);}}>
+  <Hanger/>
+  <mesh geometry={geometry} material={material} position={[0,-.68,.08]} castShadow receiveShadow/>
+  {item.kind==='jacket' && <mesh position={[0,-1.3,.17]}><boxGeometry args={[.025,1.05,.018]}/><meshStandardMaterial color="#c8b18c"/></mesh>}
+  {item.kind==='shirt' && <mesh position={[0,-.82,.17]}><coneGeometry args={[.13,.28,4]}/><meshStandardMaterial color="#b4a58f"/></mesh>}
+  {item.kind==='trousers' && <mesh position={[0,-2.05,.16]}><boxGeometry args={[.72,.035,.025]}/><meshStandardMaterial color="#b99a68"/></mesh>}
+  {selected && <mesh position={[0,-.75,-.04]}><boxGeometry args={[1.2,1.95,.025]}/><meshBasicMaterial color="#d9b77c" transparent opacity={.10}/></mesh>}
+  <Html position={[0,-1.78,.2]} center distanceFactor={8}><div style={{font:'9px Manrope,sans-serif',letterSpacing:'1.3px',whiteSpace:'nowrap',color:selected?'#f0d4a4':'#e7e1d7',background:'#172024dd',border:'1px solid #b99a6870',padding:'5px 9px',borderRadius:20,pointerEvents:'none'}}>{item.name.toUpperCase()}</div></Html>
+ </group>;
+}
+function GarmentRack({modelRotation,autoRotate,selectedGarment,onSelect,clothColor}) {
+ const ref=useRef();
+ useFrame(state=>{if(ref.current)ref.current.rotation.y=modelRotation+(autoRotate?state.clock.elapsedTime*.28:0);});
+ return <group ref={ref}>
+  <mesh position={[0,3.62,0]}><cylinderGeometry args={[.055,.055,6.25,20]}/><meshStandardMaterial color="#c1c9cc" metalness={.94} roughness={.2}/></mesh>
+  {[-2.85,2.85].map(x=><group key={x}><mesh position={[x,1.9,0]}><cylinderGeometry args={[.045,.045,3.75,16]}/><meshStandardMaterial color="#aeb8bc" metalness={.92}/></mesh><mesh position={[x,.05,0]}><cylinderGeometry args={[.3,.34,.12,32]}/><meshStandardMaterial color="#aeb8bc" metalness={.9}/></mesh><mesh position={[x,3.78,0]}><sphereGeometry args={[.09,16,12]}/><meshStandardMaterial color="#b99a68" metalness={.8}/></mesh></group>)}
+  <mesh position={[0,.08,0]}><boxGeometry args={[6.3,.12,1.1]}/><meshStandardMaterial color="#9ca7ab" metalness={.9}/></mesh>
+  {GARMENTS.map((item,index)=><HangingGarment key={item.id} item={item} index={index} selected={selectedGarment===item.id} color={selectedGarment===item.id?clothColor:item.tone} onSelect={onSelect}/>)}
+ </group>;
+}
 function Podium() {
   return <group position={[0, 0.04, 0]}>
     <mesh position={[0, 0.2, 0]} receiveShadow castShadow><cylinderGeometry args={[1.05, 1.1, 0.4, 64]} /><meshStandardMaterial color="#aeb6ba" roughness={0.22} metalness={0.86} /></mesh>
@@ -133,7 +106,7 @@ function Podium() {
   </group>;
 }
 
-function Scene({ autoRotate, preset, modelRotation, topStyle, bottomStyle, clothColor }) {
+function Scene({ autoRotate, preset, modelRotation, selectedGarment, onSelectGarment, clothColor }) {
   const controls = useRef();
   const { camera, size } = useThree();
   useEffect(() => {
@@ -164,7 +137,7 @@ function Scene({ autoRotate, preset, modelRotation, topStyle, bottomStyle, cloth
     <ambientLight intensity={0.7} color="#e8d7bd" />
     <Room />
     <Podium />
-    <Mannequin modelRotation={modelRotation} autoRotate={autoRotate} topStyle={topStyle} bottomStyle={bottomStyle} clothColor={clothColor} />
+    <GarmentRack modelRotation={modelRotation} autoRotate={autoRotate} selectedGarment={selectedGarment} onSelect={onSelectGarment} clothColor={clothColor} />
     <ContactShadows position={[0, 0.04, 0]} opacity={0.48} scale={5} blur={2.5} far={3} />
     <Environment preset="apartment" />
     <OrbitControls ref={controls} makeDefault enableDamping dampingFactor={0.075} enableRotate={false} enablePan={false} enableZoom minDistance={3.2} maxDistance={8.2} target={[0, 1.85, 0]} />
@@ -182,8 +155,7 @@ export default function Atelier() {
   const [mobilePanel, setMobilePanel] = useState(false);
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [modelRotation, setModelRotation] = useState(0);
-  const [topStyle, setTopStyle] = useState('Tailored jacket');
-  const [bottomStyle, setBottomStyle] = useState('Classic trousers');
+  const [selectedGarment, setSelectedGarment] = useState('jacket');
   const [clothColor, setClothColor] = useState('#26384b');
   const [dragX, setDragX] = useState(null);
   useEffect(() => {
@@ -236,24 +208,24 @@ export default function Atelier() {
     <section className="atelier-stage" aria-label="AUREVE three-dimensional fitting room">
       <div className="atelier-canvas" onPointerDown={e=>{if(e.button===0)setDragX(e.clientX)}} onPointerUp={()=>setDragX(null)} onPointerCancel={()=>setDragX(null)} onPointerLeave={()=>setDragX(null)} onPointerMove={e=>{if(dragX!==null){setModelRotation(v=>v+(e.clientX-dragX)*0.012);setDragX(e.clientX)}}} style={{cursor:dragX!==null?'grabbing':'grab',touchAction:'pan-y'}}>
         {webgl ? <Canvas shadows camera={{ position: presets.Front, fov: 37 }} dpr={[1, 1.25]} gl={{ powerPreference: 'high-performance', antialias: true }}>
-          <Suspense fallback={<Loading />}><Scene autoRotate={autoRotate} preset={preset} modelRotation={modelRotation} topStyle={topStyle} bottomStyle={bottomStyle} clothColor={clothColor} /></Suspense>
-        </Canvas> : <div className="atelier-fallback"><div className="atelier-fallback-card"><p className="atelier-kicker">AUREVE · 2D PREVIEW</p><div className="atelier-2d-figure" role="img" aria-label="2D placeholder mannequin"><span className="atelier-2d-head"/><span className="atelier-2d-neck"/><span className="atelier-2d-arms"/><span className="atelier-2d-body"/><span className="atelier-2d-legs"><i/><i/></span></div><h2>Your fitting room awaits</h2><p>WebGL is unavailable, so this lightweight 2D mannequin preview is shown instead.</p></div></div>}
+          <Suspense fallback={<Loading />}><Scene autoRotate={autoRotate} preset={preset} modelRotation={modelRotation} selectedGarment={selectedGarment} onSelectGarment={setSelectedGarment} clothColor={clothColor} /></Suspense>
+        </Canvas> : <div className="atelier-fallback"><div className="atelier-fallback-card"><p className="atelier-kicker">AUREVE · 2D PREVIEW</p><div className="atelier-2d-figure" role="img" aria-label="2D wardrobe placeholder"><span className="atelier-2d-head"/><span className="atelier-2d-neck"/><span className="atelier-2d-arms"/><span className="atelier-2d-body"/><span className="atelier-2d-legs"><i/><i/></span></div><h2>Your 3D wardrobe awaits</h2><p>WebGL is unavailable, so this lightweight 2D wardrobe preview is shown instead.</p></div></div>}
       </div>
-      <div className="atelier-label"><p>STAINLESS STEEL FITTING ROOM · REAL HUMAN MODEL</p><h1>Make Your<br/><i>Own Style.</i></h1><p>REALISTIC MUSCULAR HUMAN · AUREVE</p></div>
+      <div className="atelier-label"><p>STAINLESS STEEL ATELIER · 3D GARMENT RACK</p><h1>Make Your<br/><i>Own Style.</i></h1><p>INTERACTIVE 3D COLLECTION · AUREVE</p></div>
       <div className="atelier-controls" aria-label="Fitting room controls">
         {Object.keys(presets).map(name => <button key={name} className="atelier-glass" aria-pressed={preset === name} onClick={() => setPreset(name)}>{name}</button>)}
         <button className="atelier-glass" aria-pressed={autoRotate} onClick={() => setAutoRotate(v => !v)}>{autoRotate ? 'Pause turn' : 'Auto rotate'}</button>
       </div>
-      <aside className={`atelier-wardrobe ${wardrobeOpen ? 'open' : ''}`} aria-label="Choose your outfit">
-        <h3 onClick={() => setWardrobeOpen(v => !v)}>Wardrobe <span className="atelier-kicker">{wardrobeOpen ? 'CLOSE −' : 'EDIT OUTFIT +'}</span></h3>
-        <label>Top</label><select value={topStyle} onChange={e=>setTopStyle(e.target.value)}><option>Tailored jacket</option><option>Classic shirt</option><option>Minimal tee</option><option>Overshirt</option><option>None</option></select>
-        <label>Bottom</label><select value={bottomStyle} onChange={e=>setBottomStyle(e.target.value)}><option>Classic trousers</option><option>None</option></select>
-        <div className="atelier-swatches">{['#26384b','#17191d','#eee9df','#6c756f','#6b3e32'].map(c=><button key={c} className="atelier-swatch" style={{background:c}} aria-label={'Fabric colour '+c} aria-pressed={clothColor===c} onClick={()=>setClothColor(c)} />)}</div>
+      <aside className={`atelier-wardrobe ${wardrobeOpen ? 'open' : ''}`} aria-label="Interactive 3D wardrobe">
+        <h3 onClick={() => setWardrobeOpen(v => !v)}>3D Wardrobe <span className="atelier-kicker">{wardrobeOpen ? 'CLOSE −' : 'EXPLORE +'}</span></h3>
+        <label>Selected piece</label><select value={selectedGarment} onChange={e=>setSelectedGarment(e.target.value)}>{GARMENTS.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        <label>Fabric colour</label><div className="atelier-swatches">{['#26384b','#17191d','#eee9df','#6c756f','#6b3e32'].map(c=><button key={c} className="atelier-swatch" style={{background:c}} aria-label={'Fabric colour '+c} aria-pressed={clothColor===c} onClick={()=>setClothColor(c)} />)}</div>
+        <p style={{fontSize:9,color:'#c1cbd0',lineHeight:1.6,margin:'10px 0 0'}}>Tap a hanging garment or choose it here. Drag to spin the full 3D rail.</p>
       </aside>
-      <div className="atelier-bottom"><div className="atelier-note">DRAG TO ROTATE PERSON · SCROLL TO ZOOM<br/>REALISTIC 3D HUMAN MODEL · 360° ROTATION</div><div className="atelier-kicker">AUREVE / ATELIER 001</div></div>
+      <div className="atelier-bottom"><div className="atelier-note">DRAG TO ROTATE THE RACK · SCROLL TO ZOOM<br/>SELECT A HANGER TO EXPLORE EACH 3D GARMENT</div><div className="atelier-kicker">AUREVE / ATELIER 001</div></div>
       <div className={`atelier-sheet ${mobilePanel ? 'open' : ''}`}>
-        <button onClick={() => setMobilePanel(v => !v)} className="atelier-glass" style={{width:'100%'}} aria-expanded={mobilePanel}>Phase 01 · Room & Model {mobilePanel ? '−' : '+'}</button>
-        {mobilePanel && <p style={{fontSize:11,lineHeight:1.8,color:'#c9b99f',marginTop:12}}>Drag left or right to rotate only the person through a full 360°. The steel room stays fixed. Scroll to zoom.</p>}
+        <button onClick={() => setMobilePanel(v => !v)} className="atelier-glass" style={{width:'100%'}} aria-expanded={mobilePanel}>Phase 01 · 3D Wardrobe {mobilePanel ? '−' : '+'}</button>
+        {mobilePanel && <p style={{fontSize:11,lineHeight:1.8,color:'#c9b99f',marginTop:12}}>Drag left or right to rotate the garment rail through 360°. Select any hanging piece to explore it. The steel room stays fixed.</p>}
       </div>
     </section>
   </main>;
