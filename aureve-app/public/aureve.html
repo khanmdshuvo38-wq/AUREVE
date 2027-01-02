@@ -71,15 +71,25 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 @media(max-width:767px){.discount-glass{top:12px;right:11px;min-width:52px;height:36px;padding:0 10px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.discount-glass:before{animation:none}.discount-glass{transition:none}}
 
-/* Animations */
-.tilt{position:relative;transform-style:preserve-3d;will-change:transform;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 10px 28px rgba(53,37,30,.08)}
-.tilt:hover{box-shadow:0 24px 48px rgba(53,37,30,.18)}
-.tilt>div[role="button"]{transform:translateZ(10px);transition:transform .3s ease}
-.tilt>div[role="button"] img{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.tilt:hover>div[role="button"] img{transform:scale(1.045)}
-@media(hover:none),(prefers-reduced-motion:reduce){.tilt{transform:none!important;transition:box-shadow .3s ease;will-change:auto}.tilt>div[role="button"]{transform:none}.tilt:hover{box-shadow:0 10px 28px rgba(53,37,30,.08)}}
-.tilt:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 55%)}
-.tilt:hover:after{opacity:1}
+/* Full-card 3D atelier glow */
+.product-shell{position:relative;isolation:isolate;padding:10px;margin:-10px;border-radius:28px;transform-style:preserve-3d;transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .45s ease,background .45s ease;will-change:transform}
+.product-shell:before{content:"";position:absolute;inset:2px;border-radius:26px;z-index:-1;opacity:0;pointer-events:none;background:radial-gradient(ellipse at var(--mx,50%) var(--my,50%),rgba(255,255,255,.9),rgba(202,166,112,.42) 22%,rgba(170,18,35,.14) 48%,transparent 72%);filter:blur(18px);transition:opacity .45s ease}
+.product-shell:after{content:"";position:absolute;inset:0;border-radius:28px;padding:1px;z-index:-1;opacity:0;pointer-events:none;background:conic-gradient(from var(--glow-angle,0deg),rgba(190,151,91,.05),rgba(255,255,255,.9),rgba(177,30,48,.72),rgba(224,193,140,.95),rgba(190,151,91,.05));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;transition:opacity .4s ease}
+.product-shell:hover{transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-7px) scale(1.012);box-shadow:0 24px 55px rgba(53,37,30,.14)}
+.product-shell:hover:before,.product-shell:hover:after{opacity:1}
+.product-shell.has-discount:before{opacity:.58;animation:cardAura 4.8s ease-in-out infinite}
+.product-shell.has-discount:after{opacity:.8;animation:cardOrbit 7s linear infinite}
+.product-shell.has-discount:hover:before{opacity:1}
+.product-shell.has-discount:hover{box-shadow:0 26px 65px rgba(120,22,35,.2),0 0 28px rgba(191,48,62,.14)}
+.product-shell .card-visual{transform:translateZ(18px);transform-style:preserve-3d}
+.product-shell .card-copy{transform:translateZ(12px)}
+.product-shell .card-visual img{transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.product-shell:hover .card-visual img{transform:scale(1.055)}
+@keyframes cardAura{0%,100%{filter:blur(16px);transform:scale(.985)}50%{filter:blur(25px);transform:scale(1.035)}}
+@keyframes cardOrbit{to{transform:rotate(360deg)}}
+@media(hover:none){.product-shell{transform:none!important}.product-shell:before{opacity:.48}.product-shell:after{opacity:.5}.product-shell:hover{transform:none;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.product-shell,.product-shell:before,.product-shell:after{animation:none!important;transition:none!important}.product-shell{transform:none!important}.product-shell:before{opacity:.35}.product-shell:after{opacity:.35}}
+
 .marquee{display:flex;width:max-content}
 @media(prefers-reduced-motion:no-preference){
 .marquee{animation:slide 28s linear infinite}
@@ -267,17 +277,17 @@ const go=id=>document.getElementById(id)?.scrollIntoView();
 
 function Card({p,wish,toggle,add,open}){
  const [k,setK]=useState(0),c=p.col[k],cardImage=(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][0])||p.img;
- return html`<${motion.article} layout initial=${{opacity:0,y:50}} whileInView=${{opacity:1,y:0}} viewport=${{once:true,amount:.15}} exit=${{opacity:0,scale:.9}} transition=${{duration:.7}}>
-  <div onPointerMove=${tilt} onPointerLeave=${flat} className="tilt group relative aspect-[3/4] overflow-hidden rounded-t-[999px]">
+ return html`<${motion.article} onPointerMove=${tilt} onPointerLeave=${flat} layout initial=${{opacity:0,y:50}} whileInView=${{opacity:1,y:0}} viewport=${{once:true,amount:.15}} exit=${{opacity:0,scale:.9}} transition=${{duration:.7}} className=${'product-shell '+(Number(p.discount_percent)>0?'has-discount':'')}>
+  <div className="card-visual group relative aspect-[3/4] overflow-hidden rounded-t-[999px]">
    <div role="button" tabIndex="0" aria-label=${'View '+p.n} onClick=${open} onKeyDown=${e=>e.key==='Enter'&&open()} className="cursor-pointer absolute inset-0 overflow-hidden transition duration-700 group-hover:scale-105" style=${art('',c,'#2a201b')}><img src=${cardImage||''} alt=${p.n} loading="lazy" decoding="async" className="w-full h-full object-cover" onError=${e=>{e.currentTarget.style.display='none'}}/></div>
    <div className="ph pointer-events-none absolute inset-0 opacity-0 transition duration-700 group-hover:opacity-100" style=${art(cardImage,'#E8DFD0',c)}/>
    ${Number(p.discount_percent)>0&&html`<span className="discount-glass" aria-label=${'Discount '+Math.round(Number(p.discount_percent))+' percent'}>-${Math.round(Number(p.discount_percent))}%</span>`}
    <button aria-label=${(wish?'Remove from':'Add to')+' wishlist'} aria-pressed=${wish} onClick=${toggle} className="glass absolute right-3 bottom-16 rounded-full p-2"><${I} n="heart" fill=${wish}/></button>
 ${p.tag&&html`<span className="glass absolute left-1/2 -translate-x-1/2 top-10 rounded-full px-3 py-1 text-xs whitespace-nowrap">${p.tag}</span>`}
   </div>
-  <h3 className="s text-xl sm:text-2xl mt-4 leading-tight"><button className="text-left" onClick=${open}>${p.n}</button></h3><p className="text-sm text-[#35251E]/70">${price(p)}</p>
+  <div className="card-copy"><h3 className="s text-xl sm:text-2xl mt-4 leading-tight"><button className="text-left" onClick=${open}>${p.n}</button></h3><p className="text-sm text-[#35251E]/70">${price(p)}</p>
   <div className="flex gap-2 mt-2">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+colourName(h)} title=${colourName(h)} aria-pressed=${i===k} onClick=${()=>setK(i)} className=${'w-5 h-5 rounded-full border border-black/20 '+(i===k?'ring-1 ring-offset-2 ring-[#35251E]':'')} style=${{background:h}}/>`)}</div>
-  <button aria-label="Buy now" onClick=${()=>sizesOf(p).length?open():add(p,c,undefined,true)} className="mt-3 inline-flex items-center justify-center rounded-full bg-[#35251E] px-4 py-1.5 text-[10px] tracking-[.12em] uppercase text-[#F5F1E8] shadow-sm hover:bg-[#4a3429] active:scale-95 transition-all duration-200">Buy now</button>
+  <button aria-label="Buy now" onClick=${()=>sizesOf(p).length?open():add(p,c,undefined,true)} className="mt-3 inline-flex items-center justify-center rounded-full bg-[#35251E] px-4 py-1.5 text-[10px] tracking-[.12em] uppercase text-[#F5F1E8] shadow-sm hover:bg-[#4a3429] active:scale-95 transition-all duration-200">Buy now</button></div>
  <//>`}
 
 function openAtelier(){
