@@ -294,7 +294,7 @@ function App(){
            id:row.id,n:row.name||'Untitled Product',
            c:category.toLowerCase().includes('accessor')?'Accessories':category.toLowerCase().includes('women')?"Women's edit":"Men's edit",
            g:gender,col:palette.length?palette:['#D6C4A1'],
-           variantImgs,img:variantImgs[0]?.[0]||row.image_url||'',alt:variantImgs[0]?.[0]||row.image_url||'',price:row.price,
+           variantImgs,img:variantImgs[0]?.[0]||row.image_url||'',alt:variantImgs[0]?.[0]||row.image_url||'',price:row.price,discount_percent:row.discount_percent||0,
            colorNames:variants.map(x=>x.name||''),description:row.description||'',sizes:Array.isArray(row.sizes)?row.sizes.join(', '):(row.sizes||''),
            tag:'',status:'Active',stock:row.stock||0
          };
