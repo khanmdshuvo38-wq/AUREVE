@@ -77,6 +77,13 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 .aureve-hanger-price{font-size:10px;letter-spacing:.12em;margin-top:4px;color:#766756}
 .aureve-hanger-open{font-size:9px;letter-spacing:.17em;text-transform:uppercase;border-bottom:1px solid #9d896d;padding-bottom:5px;margin-top:12px}
 .aureve-product-stage{background:#fff;min-height:calc(100svh - 84px);color:#24211e}
+.aureve-nav{position:relative;isolation:isolate;transform:perspective(1100px) rotateX(var(--nav-rx,0deg)) rotateY(var(--nav-ry,0deg));transform-style:preserve-3d;transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s ease;will-change:transform}
+.aureve-nav:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:radial-gradient(ellipse at var(--nav-x,50%) var(--nav-y,50%),rgba(255,255,255,.34),rgba(255,255,255,.10) 22%,transparent 58%);opacity:.85;transition:opacity .35s ease}
+.aureve-nav>*{position:relative;z-index:1}
+.aureve-buy-now{position:relative;overflow:hidden;box-shadow:0 10px 26px rgba(23,22,21,.16),inset 0 1px 0 rgba(255,255,255,.16)}
+.aureve-buy-now:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.18) 50%,transparent 75%);transform:translateX(-120%);transition:transform .65s ease}
+.aureve-buy-now:hover:after{transform:translateX(120%)}
+@media(prefers-reduced-motion:reduce){.aureve-nav{transition:none;transform:none!important;will-change:auto}.aureve-nav:after{transition:none;opacity:.25}.aureve-buy-now:after{display:none}.aureve-buy-now{transition:none!important}}
 .aureve-product-image-wrap{position:relative;display:flex;align-items:center;justify-content:center;min-height:540px;background:#faf9f6;overflow:hidden;touch-action:pan-y;perspective:1000px}
 .aureve-product-image{width:min(78%,560px);height:520px;object-fit:contain;mix-blend-mode:multiply;user-select:none;-webkit-user-drag:none;transition:transform .12s ease-out;filter:drop-shadow(0 20px 24px rgba(0,0,0,.06))}
 .aureve-product-colours{position:absolute;right:clamp(14px,4vw,42px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:13px;z-index:3}
@@ -253,7 +260,7 @@ D.hero=''; // Keep the AUREVE hero image-free: use the blended brand gradient.
 const DEFAULT_PRODUCT_IMAGES=Object.fromEntries(DEF_P.map(p=>[p.id,p.img||p.alt||'']));
 D.products=D.products.map(p=>({...p,img:DEFAULT_PRODUCT_IMAGES[p.id]||p.img||p.alt||'',alt:DEFAULT_PRODUCT_IMAGES[p.id]||p.alt||p.img||''}));
 const AUREVE_DEMO_PRODUCTS=DEF_P.map(p=>({...p,img:p.img||p.alt||'',alt:p.alt||p.img||'',description:p.description||'A considered AUREVE essential, designed with refined details and timeless versatility.',sizes:p.sizes||'S, M, L, XL',stock:p.stock||18}));
-const sizesOf=p=>(p.sizes||'').split(',').map(x=>x.trim()).filter(Boolean);
+const sizesOf=p=>{const raw=p?.sizes??'';const values=Array.isArray(raw)?raw:(typeof raw==='string'?raw.split(','):[]);return values.map(x=>String(x).trim()).filter(Boolean)};
 const num_=v=>Number(String(v||'').replace(/[,৳\s]/g,''));
 const salePrice=p=>num_(p.price)*(1-Math.max(0,Math.min(100,num_(p.discount_percent)||0))/100);
 const price=p=>{const original=num_(p.price),discount=Math.max(0,Math.min(100,num_(p.discount_percent)||0)),current=salePrice(p);if(!(original>0))return 'Price on request';if(discount<=0)return '৳ '+original.toLocaleString('en-IN');return html`<span class="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1"><s class="text-[#8b8178] text-[.88em]">৳ ${original.toLocaleString('en-IN')}</s><strong class="text-[#35251E]">৳ ${current.toLocaleString('en-IN',{maximumFractionDigits:2})}</strong><span class="rounded-full bg-[#35251E] text-[#F5F1E8] px-2 py-0.5 text-[10px] font-semibold">${discount}% OFF</span></span>`};
@@ -265,12 +272,17 @@ const inp='w-full rounded-xl border border-black/20 bg-white/70 px-3 py-2 text-s
 const solid='rounded-full bg-[#35251E] text-[#F5F1E8] px-5 py-3 text-sm';
 
 function Detail({p,add,close}){
- const [k,setK]=useState(0),[photo,setPhoto]=useState(0),[selectedSize,setSelectedSize]=useState(''),[turn,setTurn]=useState(0),[drag,setDrag]=useState(null);
- const sizes=sizesOf(p);
+ const [k,setK]=useState(0),[photo,setPhoto]=useState(0),[selectedSize,setSelectedSize]=useState(''),[sizeError,setSizeError]=useState(false),[turn,setTurn]=useState(0),[drag,setDrag]=useState(null);
+ const sizes=sizesOf(p),availableSizes=sizes.length?sizes:['One Size'];
+ const colours=Array.isArray(p.col)&&p.col.length?p.col:['#D6C4A1'];
+ const buyX=useSpring(useMotionValue(0)),buyY=useSpring(useMotionValue(0));
  useEffect(()=>{scrollTo(0,0)},[]);
- const photos=(p.variantImgs&&p.variantImgs[k])||[];
+ const rawPhotos=p.variantImgs?.[k];
+ const photos=Array.isArray(rawPhotos)?rawPhotos.filter(Boolean):(typeof rawPhotos==='string'&&rawPhotos?[rawPhotos]:[]);
  const src=photos[photo]||photos[0]||p.img||p.alt||'';
- const addCart=()=>{if(sizes.length&&!selectedSize)return;add({...p,img:src},p.col[k],selectedSize||undefined,false)};
+ const addCart=now=>{if(!selectedSize){setSizeError(true);return}add({...p,img:src},colours[k]||colours[0],selectedSize,now)};
+ const moveBuy=e=>{if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=e.currentTarget.getBoundingClientRect();buyX.set((e.clientX-r.left-r.width/2)*.055);buyY.set((e.clientY-r.top-r.height/2)*.08)};
+ const resetBuy=()=>{buyX.set(0);buyY.set(0)};
  const onDown=e=>{setDrag({x:e.clientX,turn});e.currentTarget.setPointerCapture?.(e.pointerId)};
  const onMove=e=>{if(drag)setTurn(drag.turn+(e.clientX-drag.x)*.9)};
  const onUp=()=>setDrag(null);
@@ -285,15 +297,15 @@ function Detail({p,add,close}){
      <span className="aureve-product-glint"></span>
     </div>
     <span className="aureve-rotate-hint">DRAG TO ROTATE 360°</span>
-    <div className="aureve-product-colours" aria-label="Choose colour">${p.col.map((h,i)=>html`<button key=${h} type="button" title=${p.colorNames?.[i]||colourName(h)} aria-label=${'Choose '+(p.colorNames?.[i]||colourName(h))} aria-pressed=${i===k} style=${{background:h}} onClick=${()=>{setK(i);setPhoto(0);setTurn(0)}}/>`)}</div>
+    <div className="aureve-product-colours" aria-label="Choose colour">${colours.map((h,i)=>html`<button key=${h} type="button" title=${p.colorNames?.[i]||colourName(h)} aria-label=${'Choose '+(p.colorNames?.[i]||colourName(h))} aria-pressed=${i===k} style=${{background:h}} onClick=${()=>{setK(i);setPhoto(0);setTurn(0)}}/>`)}</div>
     ${photos.length>1&&html`<div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">${photos.map((_,i)=>html`<button key=${i} aria-label=${'View image '+(i+1)} onClick=${()=>setPhoto(i)} className=${'w-1.5 h-1.5 rounded-full '+(photo===i?'bg-[#24211e]':'bg-[#24211e]/25')}/>`)}</div>`}
    </div>
    <div className="aureve-product-info md:text-left">
     <p className="text-[9px] tracking-[.28em] uppercase text-[#81776b] mb-2">AUREVE · COLLECTION</p>
     <h1>${p.n}</h1><p className="text-sm mt-1">${price(p)}</p>
-    <p className="text-[10px] text-[#81776b] mt-2">${p.colorNames?.[k]||colourName(p.col[k])} · 360° interactive view</p>
-    ${sizes.length>0&&html`<div className="mt-7"><div className="flex justify-between text-[9px] tracking-[.18em] uppercase"><span>Size</span><span>${selectedSize?'Selected '+selectedSize:'Choose your size'}</span></div><div className="aureve-size-row">${sizes.map(size=>html`<button key=${size} type="button" aria-pressed=${selectedSize===size} onClick=${()=>setSelectedSize(size)}>${size}</button>`)}</div></div>`}
-    <button className="aureve-add-bag" onClick=${addCart}>${sizes.length&&!selectedSize?'Select a size':'＋  Add to bag'}</button>
+    <p className="text-[10px] text-[#81776b] mt-2">${p.colorNames?.[k]||colourName(colours[k]||colours[0])} · 360° interactive view</p>
+    <div className="mt-7"><div className="flex justify-between text-[9px] tracking-[.18em] uppercase"><span>Size</span><span>${selectedSize?'Selected '+selectedSize:'Choose your size'}</span></div><div className="aureve-size-row">${availableSizes.map(size=>html`<button key=${size} type="button" aria-pressed=${selectedSize===size} onClick=${()=>{setSelectedSize(size);setSizeError(false)}}>${size}</button>`)}</div>${sizeError&&html`<p role="alert" className="text-xs text-red-700 mt-2">Please select a size before continuing.</p>`}</div>
+    <div className="mt-4 grid gap-3"><${motion.button} type="button" style=${{x:buyX,y:buyY}} whileHover=${{scale:1.015}} whileTap=${{scale:.985}} onPointerMove=${moveBuy} onPointerLeave=${resetBuy} className="aureve-add-bag aureve-buy-now" onClick=${()=>addCart(true)}>BUY NOW</${motion.button}><button type="button" className="w-full h-12 rounded-full border border-[#24211e]/35 text-[11px] tracking-[.08em] hover:bg-[#24211e] hover:text-white transition-colors" onClick=${()=>addCart(false)}>＋ ADD TO BAG</button></div>
     ${p.description&&html`<p className="text-xs leading-6 text-[#81776b] mt-6 whitespace-pre-line">${p.description}</p>`}
    </div>
   </div>
@@ -397,7 +409,7 @@ ${p.tag&&html`<span className="glass absolute left-1/2 -translate-x-1/2 top-10 r
   </div>
   <h3 className="s text-xl sm:text-2xl mt-4 leading-tight"><button className="text-left" onClick=${open}>${p.n}</button></h3><p className="text-sm text-[#35251E]/70">${price(p)}</p>
   <div className="flex gap-2 mt-2">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+colourName(h)} title=${colourName(h)} aria-pressed=${i===k} onClick=${()=>setK(i)} className=${'w-5 h-5 rounded-full border border-black/20 '+(i===k?'ring-1 ring-offset-2 ring-[#35251E]':'')} style=${{background:h}}/>`)}</div>
-  <button aria-label="Buy now" onClick=${()=>sizesOf(p).length?open():add(p,c,undefined,true)} className="mt-3 inline-flex items-center justify-center rounded-full bg-[#35251E] px-4 py-1.5 text-[10px] tracking-[.12em] uppercase text-[#F5F1E8] shadow-sm hover:bg-[#4a3429] active:scale-95 transition-all duration-200">Buy now</button>
+  <button aria-label="Buy now" onClick=${open} className="mt-3 inline-flex items-center justify-center rounded-full bg-[#35251E] px-4 py-1.5 text-[10px] tracking-[.12em] uppercase text-[#F5F1E8] shadow-sm hover:bg-[#4a3429] active:scale-95 transition-all duration-200">Buy now</button>
  <//>`}
 function openAtelier(){
  const screen=document.createElement('div');screen.className='atelier-door-screen';screen.setAttribute('aria-label','Entering the AUREVE atelier');
@@ -475,7 +487,7 @@ function App(){
 
  <${motion.div} aria-hidden="true" className="fixed left-0 right-0 h-[3px] bg-[#A58B60] origin-left z-[55]" style=${{scaleX:page,top:'env(safe-area-inset-top,0px)'}}/>
  <header className="fixed z-40 inset-x-3 sm:inset-x-6" style=${{top:'calc(12px + env(safe-area-inset-top,0px))'}}>
-  <nav aria-label="Main" className="glass rounded-full max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 py-2">
+  <nav aria-label="Main" onPointerMove=${e=>{if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;e.currentTarget.style.setProperty('--nav-rx',((.5-y)*4)+'deg');e.currentTarget.style.setProperty('--nav-ry',((x-.5)*5)+'deg');e.currentTarget.style.setProperty('--nav-x',(x*100)+'%');e.currentTarget.style.setProperty('--nav-y',(y*100)+'%')}} onPointerLeave=${e=>{e.currentTarget.style.setProperty('--nav-rx','0deg');e.currentTarget.style.setProperty('--nav-ry','0deg');e.currentTarget.style.setProperty('--nav-x','50%');e.currentTarget.style.setProperty('--nav-y','50%')}} className="aureve-nav glass rounded-full max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 py-2">
    <button onClick=${()=>{setMenu(false);leave();setTimeout(()=>scrollTo(0,0),50)}} className="s text-2xl tracking-[.25em]">AUREVE</button>
    <div className="hidden lg:flex gap-7 text-sm">${nav.map(([t,a])=>html`<button key=${t} onClick=${a} className="relative py-1 after:absolute after:left-0 after:bottom-0 after:h-px after:w-0 hover:after:w-full after:bg-current after:transition-all">${t}</button>`)}</div>
    <div className="flex items-center"><${Btn} label="Search" onClick=${()=>setPanel('search')}><${I} n="search"/><//><button onClick=${()=>setPanel('track')} className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-3 py-2 mx-1 text-[10px] tracking-[.12em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Track Order</button><button onClick=${openAtelier} className="atelier-entry hidden sm:inline-flex items-center rounded-full px-3 py-2 mx-1 text-[9px] tracking-[.12em] uppercase transition-all">Make Your Own Style</button><a href="/admin" aria-label="Sign in to AUREVE admin dashboard" className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-4 py-2 mx-1 text-[10px] tracking-[.16em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Sign in</a><button type="button" onClick=${toggleTheme} aria-label=${theme==='dark'?'Switch to light mode':'Switch to dark mode'} title=${theme==='dark'?'Light mode':'Dark mode'} className="inline-flex items-center justify-center rounded-full border border-[#35251E]/25 w-9 h-9 mx-1 text-sm transition-all hover:scale-105">${theme==='dark'?'☼':'☾'}</button><${Btn} label="Account and wishlist" onClick=${()=>setPanel('account')}><${I} n="user"/><//>
