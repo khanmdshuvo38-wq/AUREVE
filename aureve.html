@@ -112,7 +112,10 @@ const go=id=>document.getElementById(id)?.scrollIntoView();
 
 function Card({p,wish,toggle,add,open}){
  const [k,setK]=useState(0),c=p.col[k];
- return html`<${motion.article} layout initial=${{opacity:0}} animate=${{opacity:1}} exit=${{opacity:0}}>
+ const rx=useMotionValue(0),ry=useMotionValue(0),sx=useSpring(rx,{stiffness:180,damping:18}),sy=useSpring(ry,{stiffness:180,damping:18});
+ const tilt=e=>{const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;ry.set((x-.5)*12);rx.set((.5-y)*10)};
+ const reset=()=>{rx.set(0);ry.set(0)};
+ return html`<${motion.article} layout initial=${{opacity:0}} animate=${{opacity:1}} exit=${{opacity:0}} style=${{rotateX:sx,rotateY:sy,transformPerspective:900,transformStyle:'preserve-3d'}} onPointerMove=${tilt} onPointerLeave=${reset} className="will-change-transform transition-shadow duration-300 hover:drop-shadow-[0_18px_22px_rgba(53,37,30,.12)]">
   <div className="group relative aspect-[3/4] overflow-hidden rounded-t-[999px]">
    <div role="img" aria-label=${p.n} className="ph absolute inset-0 transition duration-700 group-hover:scale-105" style=${art(p.img,c,'#2a201b')}/>
    <div className="ph pointer-events-none absolute inset-0 opacity-0 transition duration-700 group-hover:opacity-100" style=${art(p.alt||p.img,'#E8DFD0',c)}/>
@@ -175,14 +178,14 @@ function App(){
  </section>
 
  <section id="collections" className="py-28">
-  <div className="max-w-6xl mx-auto px-6 flex justify-between items-end"><h2 className="s text-5xl sm:text-7xl">THE COLLECTION</h2><div className="flex">${[-1,1].map(d=>html`<${Btn} key=${d} label=${d<0?'Previous':'Next'} onClick=${()=>slider.current.scrollBy({left:d*360,behavior:'smooth'})}><${I} n=${d<0?'l':'r'}/><//>`)}</div></div>
+  <div className="max-w-6xl mx-auto px-6 flex justify-between items-end"><h2 className="s text-5xl sm:text-7xl transition-transform duration-200 hover:scale-[1.02] [transform:perspective(900px)_rotateX(0deg)]">THE COLLECTION</h2><div className="flex">${[-1,1].map(d=>html`<${Btn} key=${d} label=${d<0?'Previous':'Next'} onClick=${()=>slider.current.scrollBy({left:d*360,behavior:'smooth'})}><${I} n=${d<0?'l':'r'}/><//>`)}</div></div>
   <div ref=${slider} className="mt-10 flex gap-5 overflow-x-auto snap-x px-6 pb-4">${C.map(([n,s,a,b,ids])=>html`<button key=${n} onClick=${()=>shop({ids,t:n})} className="group relative shrink-0 snap-center w-[78vw] sm:w-[420px] aspect-[4/5] overflow-hidden rounded-3xl text-left text-white">
    <div className="absolute inset-0 transition duration-1000 group-hover:scale-110" style=${art('',a,b)}><${Arch}/></div><div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"/>
    <div className="absolute bottom-0 p-7"><h3 className="s text-4xl">${n}</h3><p className="text-sm opacity-80">${s}</p><span className="inline-block mt-4 border-b border-white text-sm">Explore collection</span></div></button>`)}</div>
  </section>
 
  <section id="shop" className="max-w-6xl mx-auto px-6 pb-28">
-  <h2 className="s text-5xl sm:text-6xl mb-2">Featured pieces</h2><p className="mb-6 text-sm">Showing: ${f.t}</p>
+  <h2 className="s text-5xl sm:text-6xl mb-2 transition-transform duration-200 hover:scale-[1.02]">Featured pieces</h2><p className="mb-6 text-sm">Showing: ${f.t}</p>
   <div className="flex flex-wrap gap-2 mb-10">${['All','Shirts','Knitwear','Tailoring','Outerwear'].map(c=>html`<button key=${c} aria-pressed=${f.c===c} onClick=${()=>setF(c==='All'?{g:'All',c:'All',ids:null,t:'All pieces'}:{g:f.g,c,ids:null,t:(f.g==='All'?'':f.g+', ')+c})} className=${'rounded-full px-5 py-2 text-sm border border-[#35251E]/25 '+(f.c===c?'bg-[#35251E] text-[#F5F1E8]':'')}>${c}</button>`)}<button onClick=${()=>setF({g:'All',c:'All',ids:null,t:'All pieces'})} className="underline text-sm px-3">Clear filters</button></div>
   <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-8 gap-y-14"><${AnimatePresence}>${list.map(p=>html`<${Card} key=${p.id} p=${p} wish=${wish.includes(p.id)} toggle=${()=>toggle(p.id)} add=${add} open=${()=>open(p)}/>`)}<//></div>
   ${!list.length&&html`<p className="s text-2xl">No pieces match yet. Clear filters to see everything.</p>`}
