@@ -127,6 +127,22 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 .aureve-rotate-hint{position:absolute;bottom:15px;left:18px;font-size:8px;letter-spacing:.2em;color:#857969}
 @media(max-width:767px){.aureve-rail-bar{margin:0 18px}.aureve-hanger-photo{height:58vw!important;max-height:285px}.aureve-turntable{height:46svh;max-height:500px;width:78%}.aureve-turntable .aureve-product-image{height:100%;width:100%}}
 
+
+/* Hanging collection sits directly below navigation */
+.aureve-hanger-section{padding-top:24px!important;padding-bottom:30px!important}
+.aureve-hanger-head{margin-bottom:10px!important}
+.aureve-rail{padding:22px 0 0!important}
+.aureve-rail-bar{height:4px!important;position:relative}
+.aureve-rail-bar:before,.aureve-rail-bar:after{content:"";position:absolute;top:-7px;width:2px;height:13px;background:#a18d70}
+.aureve-rail-bar:before{left:0}.aureve-rail-bar:after{right:0}
+.aureve-hanger-card{padding-top:2px!important}
+.aureve-hook{top:-19px!important;height:25px!important}
+.aureve-hanger-wire{top:5px!important;height:31px!important}
+.aureve-hanger-photo img{animation:aureveHang 4.8s ease-in-out infinite;transform-origin:50% 7%}
+.aureve-hanger-card:nth-child(2n) .aureve-hanger-photo img{animation-delay:-1.4s}
+.aureve-hanger-card:nth-child(3n) .aureve-hanger-photo img{animation-delay:-2.6s}
+@keyframes aureveHang{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(.8deg)}}
+
 /* Discount liquid-glass badge */
 .discount-glass{position:absolute;z-index:5;top:18px;right:16px;min-width:58px;height:42px;padding:0 13px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:#fff!important;font:700 13px Manrope,sans-serif;letter-spacing:.02em;background:linear-gradient(135deg,rgba(255,82,91,.88),rgba(170,18,35,.76) 58%,rgba(112,10,28,.82));border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -5px 12px rgba(75,0,12,.2),0 8px 22px rgba(135,12,31,.3);text-shadow:0 1px 3px rgba(70,0,10,.3);transform:translateZ(35px);transform-origin:center;overflow:hidden;isolation:isolate;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,filter .28s ease}
 .discount-glass:before{content:"";position:absolute;z-index:-1;inset:-60% auto -60% -55%;width:45%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);animation:discountShine 3.2s ease-in-out infinite}
@@ -443,6 +459,11 @@ function App(){
   ${menu&&html`<div className="glass lg:hidden rounded-3xl mt-2 p-6 flex flex-col gap-4 s text-3xl"><button onClick=${()=>{setMenu(false);setPanel('track')}} className="text-left border-b border-[#35251E]/15 pb-3">Track Order</button>${nav.map(([t,a])=>html`<button key=${t} onClick=${()=>{setMenu(false);a()}} className="text-left">${t}</button>`)}<a href="/admin" onClick=${()=>setMenu(false)} className="text-left border-t border-[#35251E]/15 pt-4 text-xl tracking-[.12em] uppercase">Admin Sign in ↗</a></div>`}
  </header>
 
+ <section className="aureve-hanger-section" aria-label="AUREVE hanging collection">
+  <div className="aureve-hanger-head"><div><p className="text-[9px] tracking-[.3em] uppercase text-[#8b7258] mb-2">AUREVE · NEW COLLECTION</p><h2 className="s text-4xl sm:text-5xl">The collection</h2></div><button onClick=${()=>go('shop')} className="text-[9px] tracking-[.16em] uppercase border-b border-[#9d896d] pb-1">View all pieces ↗</button></div>
+  <div className="aureve-rail"><div className="aureve-rail-bar"></div><div className="aureve-hanger-track">${P.slice(0,12).map(p=>html`<button key=${p.id} className="aureve-hanger-card" onClick=${()=>open(p)}><div className="aureve-hanger-photo"><span className="aureve-hook"></span><span className="aureve-hanger-wire"></span><img src=${p.img||p.alt||''} alt=${p.n} loading="lazy" onError=${e=>{e.currentTarget.style.opacity='0'}}/></div><p className="aureve-hanger-name">${p.n}</p><p className="aureve-hanger-price">${price(p)}</p><span className="aureve-hanger-open inline-block">Tap to view · order</span></button>`)}</div></div>
+ </section>
+
  ${item&&html`<main><${Detail} key=${item.id} p=${item} add=${add} close=${()=>{leave();setTimeout(()=>go('shop'),50)}}/></main>`}
  <main style=${{display:item?'none':''}}>
  <section className="relative min-h-screen overflow-hidden flex items-end text-white">
@@ -463,10 +484,7 @@ function App(){
  
 
 
- <section className="aureve-hanger-section" aria-label="AUREVE hanging collection">
-  <div className="aureve-hanger-head"><div><p className="text-[9px] tracking-[.3em] uppercase text-[#8b7258] mb-2">AUREVE · NEW COLLECTION</p><h2 className="s text-4xl sm:text-5xl">The collection</h2></div><button onClick=${()=>go('shop')} className="text-[9px] tracking-[.16em] uppercase border-b border-[#9d896d] pb-1">View all pieces ↗</button></div>
-  <div className="aureve-rail"><div className="aureve-rail-bar"></div><div className="aureve-hanger-track">${P.slice(0,12).map(p=>html`<button key=${p.id} className="aureve-hanger-card" onClick=${()=>open(p)}><div className="aureve-hanger-photo"><span className="aureve-hook"></span><span className="aureve-hanger-wire"></span><img src=${p.img||p.alt||''} alt=${p.n} loading="lazy" onError=${e=>{e.currentTarget.style.opacity='0'}}/></div><p className="aureve-hanger-name">${p.n}</p><p className="aureve-hanger-price">${price(p)}</p><span className="aureve-hanger-open inline-block">Tap to view · order</span></button>`)}</div></div>
- </section>
+
 
  <section id="ai-lookbook" className="ai-lookbook py-24 sm:py-32">
   <div className="max-w-6xl mx-auto px-6">
