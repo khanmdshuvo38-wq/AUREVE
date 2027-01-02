@@ -63,7 +63,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 @media(max-width:767px){.ai-lookbook:before{width:95vw}.ai-lookbook:after{width:115vw}.ai-look-orb{width:min(76vw,320px)}.ai-lookbook-grid{gap:44px!important}}
 
 /* Animations */
-.tilt{transition:transform .25s ease-out;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.tilt{position:relative;transform-style:preserve-3d;will-change:transform;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 10px 28px rgba(53,37,30,.08)}
+.tilt:hover{box-shadow:0 24px 48px rgba(53,37,30,.18)}
+.tilt>div[role="button"]{transform:translateZ(10px);transition:transform .3s ease}
+.tilt>div[role="button"] img{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.tilt:hover>div[role="button"] img{transform:scale(1.045)}
+@media(hover:none),(prefers-reduced-motion:reduce){.tilt{transform:none!important;transition:box-shadow .3s ease;will-change:auto}.tilt>div[role="button"]{transform:none}.tilt:hover{box-shadow:0 10px 28px rgba(53,37,30,.08)}}
 .tilt:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 55%)}
 .tilt:hover:after{opacity:1}
 .marquee{display:flex;width:max-content}
