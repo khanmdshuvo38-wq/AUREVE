@@ -1,5 +1,65 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, ContactShadows, Environment, useTexture } from '@react-three/drei';
+import * as THREE from 'three';
+
+function Garment({ product }) {
+  const texture = useTexture(product.image_url);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return <group position={[0,0.48,0]}>
+    <mesh castShadow receiveShadow>
+      <cylinderGeometry args={[0.36,0.48,0.88,48,1,true]} />
+      <meshStandardMaterial map={texture} roughness={0.86} side={THREE.DoubleSide} />
+    </mesh>
+  </group>;
+}
+function HumanModel({ product }) {
+  return <group position={[0,-0.15,0]}>
+    <mesh position={[0,1.62,0]} castShadow><sphereGeometry args={[0.23,40,32]}/><meshStandardMaterial color="#c99e7e" roughness={0.78}/></mesh>
+    <mesh position={[0,1.34,0]}><cylinderGeometry args={[0.085,0.09,0.22,24]}/><meshStandardMaterial color="#c99e7e"/></mesh>
+    <mesh position={[0,0.72,0]} castShadow><capsuleGeometry args={[0.34,0.65,8,24]}/><meshStandardMaterial color="#29231f" roughness={0.88}/></mesh>
+    {product?.image_url && <Garment product={product}/>}
+    {[-1,1].map(side=><group key={side}>
+      <mesh position={[side*0.48,0.91,0]} rotation={[0,0,side*-0.13]} castShadow><capsuleGeometry args={[0.105,0.72,8,16]}/><meshStandardMaterial color="#c99e7e" roughness={0.82}/></mesh>
+      <mesh position={[side*0.16,0.02,0]} castShadow><capsuleGeometry args={[0.14,0.78,8,18]}/><meshStandardMaterial color="#29231f" roughness={0.9}/></mesh>
+      <mesh position={[side*0.16,-0.49,0.04]} castShadow><boxGeometry args={[0.28,0.12,0.48]}/><meshStandardMaterial color="#171513" roughness={0.9}/></mesh>
+    </group>)}
+  </group>;
+}
+function AvatarStage({ product }) {
+  return <Canvas camera={{position:[0,1.05,4.3],fov:34}} dpr={[1,1.7]} shadows>
+    <color attach="background" args={['#e9e3d8']}/>
+    <ambientLight intensity={1.45}/>
+    <directionalLight position={[3,5,4]} intensity={2.2} castShadow/>
+    <directionalLight position={[-3,2,-2]} intensity={1.1}/>
+    <HumanModel product={product}/>
+    <ContactShadows position={[0,-1.05,0]} opacity={0.32} scale={4} blur={2.5}/>
+    <Environment preset="studio"/>
+    <OrbitControls enablePan={false} minDistance={3.2} maxDistance={6} minPolarAngle={Math.PI/2.8} maxPolarAngle={Math.PI/1.9} target={[0,0.55,0]}/>
+  </Canvas>;
+}
+function AvatarStudio({ products, selected, setSelected }) {
+  const product = products.find(p => String(p.id) === String(selected)) || products[0];
+  return <section className="avatar-studio">
+    <div className="avatar-intro"><span>THE AUREVE FITTING ROOM</span><h2>See the look. <i>Feel the form.</i></h2><p>Choose a piece from your live collection and explore it on an interactive 3D fitting model. Drag to rotate · pinch to zoom.</p></div>
+    <div className="avatar-workspace">
+      <div className="avatar-stage-wrap"><div className="avatar-stage-label"><span>3D FIT MODEL</span><span>360° VIEW</span></div>
+        {product ? <AvatarStage key={String(product.id)} product={product}/> : <div className="avatar-empty">Add product photos in Admin to start styling.</div>}
+        <div className="avatar-stage-foot"><span>Drag model to rotate</span><span>Scroll / pinch to zoom</span></div>
+      </div>
+      <aside className="avatar-choices"><div className="avatar-choices-head"><span>01 / COLLECTION</span><b>{products.length.toString().padStart(2,'0')} PIECES</b></div>
+        <div className="avatar-product-list">{products.map(p=><button type="button" key={p.id} className={'avatar-product '+(String(selected)===String(p.id)?'active':'')} onClick={()=>setSelected(String(p.id))}>
+          <img src={p.image_url} alt={p.name}/><span className="avatar-product-copy"><b>{p.name}</b><small>{p.category || 'AUREVE Collection'}</small><strong>{formatPrice(p.price)}</strong></span><span className="avatar-check">{String(selected)===String(p.id)?'✓':'↗'}</span>
+        </button>)}</div>
+        {product && <div className="avatar-product-detail"><span>SELECTED PIECE</span><h3>{product.name}</h3><p>{product.description || 'A considered AUREVE essential, selected from the live collection.'}</p><div className="avatar-detail-meta"><b>{formatPrice(product.price)}</b><small>{Array.isArray(product.sizes)?product.sizes.join(' · '):(product.sizes||'Sizes shown on product page')}</small></div><a href={'/?product='+encodeURIComponent(product.id)}>VIEW PRODUCT DETAILS ↗</a></div>}
+      </aside>
+    </div>
+  </section>;
+}
+
+
 const GOLD = '#b99a68';
 const formatPrice = value => {
   const number = Number(value);
@@ -118,7 +178,9 @@ export default function Atelier() {
   return <main className="tryon-shell">
     <style>{`
       @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@300;400;500;600;700&display=swap');
-      .tryon-shell{min-height:100svh;background:#17120f;color:#f1e8da;font-family:Manrope,Arial,sans-serif;padding-bottom:48px}
+
+      .avatar-studio{width:min(1260px,calc(100% - 36px));margin:0 auto 34px;color:#f1e8da}.avatar-intro{text-align:center;padding:34px 10px 24px}.avatar-intro>span,.avatar-choices-head,.avatar-product-detail>span{font-size:9px;letter-spacing:.24em;color:#c6a978}.avatar-intro h2{font:400 clamp(34px,5vw,58px)/1.05 'Cormorant Garamond',Georgia;margin:12px 0}.avatar-intro h2 i{color:#c6a978}.avatar-intro p{font-size:11px;line-height:1.8;color:#bdb0a0;max-width:540px;margin:auto}.avatar-workspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:16px}.avatar-stage-wrap,.avatar-choices{border:1px solid #b99a6840;border-radius:17px;background:linear-gradient(145deg,#29211b,#1e1915);overflow:hidden}.avatar-stage-label,.avatar-stage-foot{display:flex;justify-content:space-between;padding:14px 17px;font-size:9px;letter-spacing:.16em;color:#c6a978}.avatar-stage-wrap canvas{height:570px!important;width:100%!important;touch-action:pan-y}.avatar-stage-foot{letter-spacing:.05em;color:#9e8e7b}.avatar-choices{padding:17px}.avatar-choices-head{display:flex;justify-content:space-between;padding:0 2px 12px}.avatar-product-list{display:grid;gap:8px;max-height:300px;overflow:auto;padding-right:3px}.avatar-product{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#211a15;color:#f1e8da;border:1px solid #b99a6838;border-radius:11px;padding:8px;cursor:pointer}.avatar-product.active{border-color:#d9b77c;box-shadow:0 0 0 1px #d9b77c44}.avatar-product img{width:62px;height:72px;object-fit:cover;border-radius:7px;background:#332a22}.avatar-product-copy{display:grid;gap:4px;min-width:0;flex:1}.avatar-product-copy b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.avatar-product-copy small{font-size:9px;color:#a99a87}.avatar-product-copy strong{font-size:10px;color:#d4b77f}.avatar-check{color:#c6a978}.avatar-product-detail{border-top:1px solid #b99a6838;margin-top:15px;padding:16px 2px 2px}.avatar-product-detail h3{font:400 25px 'Cormorant Garamond';margin:8px 0}.avatar-product-detail p{font-size:10px;line-height:1.8;color:#bdb0a0}.avatar-detail-meta{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:14px 0}.avatar-detail-meta b{font-size:15px;color:#d4b77f}.avatar-detail-meta small{font-size:9px;color:#bdb0a0;text-align:right}.avatar-product-detail a{display:inline-block;color:#e7d5b8;font-size:9px;letter-spacing:.15em;text-decoration:none;border-bottom:1px solid #b99a68;padding-bottom:5px}.avatar-empty{height:570px;display:grid;place-items:center;color:#bdb0a0;font-size:12px}@media(max-width:780px){.avatar-studio{width:calc(100% - 24px)}.avatar-workspace{grid-template-columns:1fr}.avatar-stage-wrap canvas{height:430px!important}.avatar-empty{height:430px}.avatar-product-list{grid-template-columns:1fr 1fr;max-height:310px}.avatar-product{align-items:flex-start;flex-direction:column}.avatar-product img{width:100%;height:125px;object-fit:contain}.avatar-product-copy{width:100%}.avatar-product-copy b{white-space:normal;min-height:28px}}
+\n      .tryon-shell{min-height:100svh;background:#17120f;color:#f1e8da;font-family:Manrope,Arial,sans-serif;padding-bottom:48px}
       .tryon-shell *{box-sizing:border-box}
       .tryon-header{height:72px;padding:0 clamp(18px,5vw,64px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b99a6838}
       .tryon-brand{font:500 28px 'Cormorant Garamond',Georgia;letter-spacing:.28em;color:#f1e8da;text-decoration:none}
@@ -161,7 +223,7 @@ export default function Atelier() {
     `}</style>
     <header className="tryon-header"><a className="tryon-brand" href="/">AUREVE</a><a className="tryon-link" href="/">Back to Store ↗</a></header>
     <section className="tryon-hero"><div className="tryon-kicker">AUREVE · AI FITTING EXPERIENCE</div><h1>Try it. See yourself.</h1><p>Choose a piece from the collection, add your photo, and position the garment for a free outfit preview.</p></section>
-    <section className="tryon-layout">
+    <AvatarStudio products={products} selected={selected} setSelected={value=>{setSelected(value);setResult("");setStyleNote("");}}/>\n    <section className="tryon-layout">
       <div className="tryon-panel">
         <h2>01 / Your fitting photo</h2><p className="tryon-sub">A clear, full-body front-facing photo in good light gives the best result. You can use your camera or upload a photo.</p>
         <div className="tryon-actions">
