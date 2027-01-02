@@ -50,14 +50,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 @media(prefers-reduced-motion:reduce){.card-buy{transition:none}}
 
 /* AUREVE: visible custom cursor + genuinely moving colour light over the hero image */
-.aureve-custom-cursor{display:none;position:fixed;left:0;top:0;width:24px;height:24px;border:1px solid rgba(255,255,255,.96);border-radius:50%;pointer-events:none;z-index:9999;mix-blend-mode:difference;transform:translate3d(var(--cursor-x,-40px),var(--cursor-y,-40px),0);transition:width .18s ease,height .18s ease,border-color .18s ease}
-@media(pointer:fine){.aureve-custom-cursor{display:block}}
-.aureve-hero-color-flow{background-size:cover!important;background-position:center;isolation:isolate}
-.aureve-hero-color-flow:before{content:"";position:absolute;inset:-22%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 18% 22%,rgba(214,196,161,.52),transparent 38%),radial-gradient(ellipse at 82% 72%,rgba(165,139,96,.48),transparent 42%),radial-gradient(ellipse at 52% 48%,rgba(53,37,30,.22),transparent 55%);background-size:180% 180%;background-position:0% 40%;mix-blend-mode:soft-light;opacity:.9;animation:aureveHeroColorFlow 12s ease-in-out infinite alternate}
+.aureve-custom-cursor{display:none!important;position:fixed;left:0;top:0;width:24px;height:24px;border:1.5px solid #fff;border-radius:50%;pointer-events:none;z-index:2147483647;mix-blend-mode:difference;transform:translate3d(var(--cursor-x,-40px),var(--cursor-y,-40px),0);transition:width .18s ease,height .18s ease,border-color .18s ease;will-change:transform}
+@media(hover:hover) and (pointer:fine){.aureve-custom-cursor{display:block!important}.cur,.cur *{cursor:none!important}}
+.aureve-hero-color-flow{background-size:cover!important;background-position:center;isolation:isolate;overflow:hidden}
+.aureve-hero-color-flow:before{content:"";position:absolute;inset:-35%;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 18% 22%,rgba(238,215,177,.7),transparent 38%),radial-gradient(ellipse at 82% 72%,rgba(165,139,96,.62),transparent 42%),radial-gradient(ellipse at 52% 48%,rgba(53,37,30,.34),transparent 55%);background-size:180% 180%;background-position:0% 40%;mix-blend-mode:color-dodge;opacity:.48;animation:aureveHeroColorFlow 9s ease-in-out infinite alternate}
 .aureve-hero-color-flow>*{position:relative;z-index:1}
 @keyframes aureveHeroColorFlow{0%{background-position:0% 35%;transform:translate3d(-2%,0,0) scale(1);filter:hue-rotate(-5deg) saturate(1)}50%{background-position:100% 65%;transform:translate3d(2%,1%,0) scale(1.04);filter:hue-rotate(5deg) saturate(1.18)}100%{background-position:35% 100%;transform:translate3d(-1%,-1%,0) scale(1.02);filter:hue-rotate(-2deg) saturate(1.06)}}
-@keyframes aureveByShuvo{0%,8%{width:0;opacity:0;transform:translateY(5px)}16%{width:54px;opacity:1;transform:translateY(0)}62%{width:54px;opacity:1;transform:translateY(0)}76%,100%{width:0;opacity:0;transform:translateY(-4px)}}
-.aureve-by-shuvo{display:inline-block;max-width:0;overflow:hidden;white-space:nowrap;animation:aureveByShuvo 5s ease-in-out infinite}
+@keyframes aureveByShuvo{0%,8%{max-width:0;opacity:0;transform:translateY(5px)}16%{max-width:60px;opacity:1;transform:translateY(0)}62%{max-width:60px;opacity:1;transform:translateY(0)}76%,100%{max-width:0;opacity:0;transform:translateY(-4px)}}
+.aureve-by-shuvo{display:inline-block;width:auto;max-width:0;overflow:hidden;white-space:nowrap;animation:aureveByShuvo 5s ease-in-out infinite}
 .aureve-owner-credit{background:linear-gradient(90deg,#cdbb9d,#fff3dc,#a58b60,#cdbb9d);background-size:220% auto;color:transparent;background-clip:text;-webkit-background-clip:text;animation:aureveOwnerShimmer 7s linear infinite}
 @keyframes aureveOwnerShimmer{to{background-position:220% center}}
 @media(prefers-reduced-motion:reduce){.aureve-hero-color-flow:before,.aureve-by-shuvo,.aureve-owner-credit{animation:none}.aureve-hero-color-flow:before{transform:none}.aureve-custom-cursor{transition:none}}
