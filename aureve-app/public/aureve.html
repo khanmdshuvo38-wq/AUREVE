@@ -62,6 +62,20 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 .ai-look-cta:hover{gap:17px}
 @media(max-width:767px){.ai-lookbook:before{width:95vw}.ai-lookbook:after{width:115vw}.ai-look-orb{width:min(76vw,320px)}.ai-lookbook-grid{gap:44px!important}}
 
+/* Video-matched mobile collection rail */
+.aureve-hanger-section{background:#f8f5ee;color:#35251e;padding:54px 0 48px;overflow:hidden}
+.aureve-hanger-track{display:flex;gap:18px;overflow-x:auto;padding:10px max(24px,calc((100vw - 1152px)/2)) 24px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.aureve-hanger-track::-webkit-scrollbar{display:none}
+.aureve-hanger-card{flex:0 0 clamp(145px,19vw,218px);scroll-snap-align:start;text-align:center}
+.aureve-hanger-photo{height:clamp(190px,26vw,280px);position:relative;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,#f2eee6,#e7e0d5);border-radius:5px 5px 2px 2px;overflow:hidden}
+.aureve-hanger-photo:before{content:"";position:absolute;top:13px;left:50%;width:72%;height:1px;background:#b7a78e;transform:translateX(-50%)}
+.aureve-hanger-photo:after{content:"";position:absolute;top:5px;left:50%;width:10px;height:10px;border:1px solid #9e8a6c;border-radius:50%;transform:translateX(-50%)}
+.aureve-hanger-photo img{position:relative;z-index:1;width:100%;height:88%;object-fit:contain;mix-blend-mode:multiply;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.aureve-hanger-card:hover img{transform:translateY(-5px) scale(1.045)}
+.aureve-hanger-name{font:500 20px 'Cormorant Garamond',Georgia,serif;margin-top:12px}
+.aureve-hanger-price{font-size:10px;letter-spacing:.12em;margin-top:4px;color:#766756}
+.aureve-hanger-open{font-size:9px;letter-spacing:.17em;text-transform:uppercase;border-bottom:1px solid #9d896d;padding-bottom:5px;margin-top:12px}
+@media(max-width:767px){.aureve-hanger-section{padding:38px 0 30px}.aureve-hanger-track{gap:12px;padding-left:18px;padding-right:18px}.aureve-hanger-card{flex-basis:44vw}.aureve-hanger-photo{height:54vw;max-height:250px}.aureve-hanger-name{font-size:18px}}
 /* Discount liquid-glass badge */
 .discount-glass{position:absolute;z-index:5;top:18px;right:16px;min-width:58px;height:42px;padding:0 13px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:#fff!important;font:700 13px Manrope,sans-serif;letter-spacing:.02em;background:linear-gradient(135deg,rgba(255,82,91,.88),rgba(170,18,35,.76) 58%,rgba(112,10,28,.82));border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -5px 12px rgba(75,0,12,.2),0 8px 22px rgba(135,12,31,.3);text-shadow:0 1px 3px rgba(70,0,10,.3);transform:translateZ(35px);transform-origin:center;overflow:hidden;isolation:isolate;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,filter .28s ease}
 .discount-glass:before{content:"";position:absolute;z-index:-1;inset:-60% auto -60% -55%;width:45%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);animation:discountShine 3.2s ease-in-out infinite}
