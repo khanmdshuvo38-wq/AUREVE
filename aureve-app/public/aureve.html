@@ -71,41 +71,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 @media(max-width:767px){.discount-glass{top:12px;right:11px;min-width:52px;height:36px;padding:0 10px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.discount-glass:before{animation:none}.discount-glass{transition:none}}
 
-/* AUREVE EDITORIAL PRODUCT GALLERY */
-.product-gallery{align-items:start}
-.editorial-card{min-width:0;border-radius:0!important;filter:none!important}
-.editorial-card:before{display:none}
-.editorial-card .tilt{border-radius:20px!important;background:#e9e1d6;box-shadow:0 10px 28px rgba(53,37,30,.07);transform:translateZ(0)}
-.editorial-card:hover .tilt{box-shadow:0 22px 48px rgba(53,37,30,.15)}
-.editorial-card .editorial-wish{position:absolute;right:13px;bottom:13px;z-index:7;width:42px;height:42px;display:grid;place-items:center;background:rgba(248,245,239,.72);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.7);box-shadow:0 5px 18px rgba(30,20,14,.12);transition:transform .3s,background .3s}
-.editorial-card .editorial-wish:hover{transform:translateY(-3px) scale(1.06);background:#fff}
-.editorial-pick{position:absolute;left:16px;top:16px;z-index:6;padding:9px 13px;border-radius:999px;background:rgba(245,241,232,.78);border:1px solid rgba(255,255,255,.8);backdrop-filter:blur(14px);font-size:9px;letter-spacing:.2em;color:#35251e}
-.editorial-quickview{position:absolute;left:14px;right:64px;bottom:13px;z-index:6;min-height:42px;border-radius:999px;background:rgba(245,241,232,.8);border:1px solid rgba(255,255,255,.8);backdrop-filter:blur(16px);color:#35251e;font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s}
-.editorial-card:hover .editorial-quickview,.editorial-card:focus-within .editorial-quickview{opacity:1;transform:translateY(0)}
-.editorial-copy{padding:2px 2px 0}
-.editorial-category{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#927b61;margin:0 0 7px}
-.editorial-index{font-size:8px;letter-spacing:.15em;color:#9a8b7b;padding-top:4px;white-space:nowrap}
-.editorial-buy{display:inline-flex;align-items:center;gap:9px;border-bottom:1px solid rgba(53,37,30,.45);padding:5px 0;color:#35251e;font-size:9px;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap;transition:gap .25s}
-.editorial-buy:hover{gap:15px}
-.editorial-featured{grid-column:span 2}
-.editorial-featured .tilt{aspect-ratio:1.18!important}
-.editorial-featured .editorial-copy{padding:5px 3px 0}
-.editorial-featured .editorial-category{font-size:10px}
-@media(max-width:767px){
- .product-gallery{gap:34px 12px}
- .editorial-featured{grid-column:auto}
- .editorial-featured .tilt{aspect-ratio:3/4!important}
- .editorial-card .tilt{border-radius:15px!important}
- .editorial-pick{left:9px;top:9px;padding:7px 9px;font-size:7px;letter-spacing:.13em}
- .editorial-card .editorial-wish{right:9px;bottom:9px;width:36px;height:36px}
- .editorial-quickview{display:none}
- .editorial-index{display:none}
- .editorial-buy{font-size:8px;gap:5px}
- .editorial-card h3{font-size:17px!important}
-}
-@media(hover:none){.editorial-quickview{display:none}}
-@media(prefers-reduced-motion:reduce){.editorial-card .tilt,.editorial-card .editorial-wish,.editorial-quickview,.editorial-buy{transition:none!important}}
-
 /* Subtle premium product card motion; original card geometry preserved */
 .premium-product-card{position:relative;isolation:isolate;border-radius:8px;transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s ease}
 .premium-product-card:before{content:"";position:absolute;z-index:-1;inset:-8px;border-radius:18px;background:radial-gradient(ellipse at 50% 35%,rgba(197,165,112,.26),rgba(255,255,255,.12) 48%,transparent 75%);opacity:0;filter:blur(14px);transition:opacity .45s ease}
@@ -303,23 +268,21 @@ const fly=colour=>{const b=document.querySelector('[aria-label^="Shopping bag"]'
 const Letters=({t,c})=>html`<h2 className=${c} aria-label=${t}>${t.split(' ').map((w,i)=>html`<span key=${i} aria-hidden="true" className="inline-block mr-[.25em]"><${motion.span} className="inline-block" initial=${{opacity:0,y:50,rotateX:-90}} whileInView=${{opacity:1,y:0,rotateX:0}} viewport=${{once:true}} transition=${{duration:.8,delay:i*.15}}>${w}<//></span>`)}</h2>`;
 const go=id=>document.getElementById(id)?.scrollIntoView();
 
-function Card({p,wish,toggle,add,open,featured=false}){
+function Card({p,wish,toggle,add,open}){
  const [k,setK]=useState(0),c=p.col[k],cardImage=(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][0])||p.img;
- return html`<${motion.article} layout initial=${{opacity:0,y:34}} whileInView=${{opacity:1,y:0}} viewport=${{once:true,amount:.12}} exit=${{opacity:0,scale:.97}} transition=${{duration:.55}} className=${'premium-product-card editorial-card '+(featured?'editorial-featured':'')}>
-  <div onPointerMove=${tilt} onPointerLeave=${flat} className="tilt group relative aspect-[3/4] overflow-hidden rounded-[1.25rem]">
-   <div role="button" tabIndex="0" aria-label=${'View '+p.n} onClick=${open} onKeyDown=${e=>e.key==='Enter'&&open()} className="cursor-pointer absolute inset-0 overflow-hidden transition duration-700 group-hover:scale-[1.035]" style=${art('',c,'#2a201b')}><img src=${cardImage||''} alt=${p.n} loading="lazy" decoding="async" className="w-full h-full object-cover" onError=${e=>{e.currentTarget.style.display='none'}}/></div>
+ return html`<${motion.article} layout initial=${{opacity:0,y:50}} whileInView=${{opacity:1,y:0}} viewport=${{once:true,amount:.15}} exit=${{opacity:0,scale:.9}} transition=${{duration:.7}} className="premium-product-card">
+  <div onPointerMove=${tilt} onPointerLeave=${flat} className="tilt group relative aspect-[3/4] overflow-hidden rounded-t-[999px]">
+   <div role="button" tabIndex="0" aria-label=${'View '+p.n} onClick=${open} onKeyDown=${e=>e.key==='Enter'&&open()} className="cursor-pointer absolute inset-0 overflow-hidden transition duration-700 group-hover:scale-105" style=${art('',c,'#2a201b')}><img src=${cardImage||''} alt=${p.n} loading="lazy" decoding="async" className="w-full h-full object-cover" onError=${e=>{e.currentTarget.style.display='none'}}/></div>
    <div className="ph pointer-events-none absolute inset-0 opacity-0 transition duration-700 group-hover:opacity-100" style=${art(cardImage,'#E8DFD0',c)}/>
-   ${featured&&html`<span className="editorial-pick">THE AUREVE EDIT</span>`}
    ${Number(p.discount_percent)>0&&html`<span className="discount-glass" aria-label=${'Discount '+Math.round(Number(p.discount_percent))+' percent'}>-${Math.round(Number(p.discount_percent))}%</span>`}
-   <button aria-label=${(wish?'Remove from':'Add to')+' wishlist'} aria-pressed=${wish} onClick=${toggle} className="glass editorial-wish rounded-full p-2"><${I} n="heart" fill=${wish}/></button>
-   <button aria-label="Quick view" onClick=${open} className="editorial-quickview">Quick view <span aria-hidden="true">↗</span></button>
+   <button aria-label=${(wish?'Remove from':'Add to')+' wishlist'} aria-pressed=${wish} onClick=${toggle} className="glass absolute right-3 bottom-16 rounded-full p-2"><${I} n="heart" fill=${wish}/></button>
+${p.tag&&html`<span className="glass absolute left-1/2 -translate-x-1/2 top-10 rounded-full px-3 py-1 text-xs whitespace-nowrap">${p.tag}</span>`}
   </div>
-  <div className="editorial-copy">
-   <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="editorial-category">${p.c||'AUREVE COLLECTION'}</p><h3 className="s text-xl sm:text-2xl leading-tight"><button className="text-left" onClick=${open}>${p.n}</button></h3></div><span className="editorial-index">${featured?'01':'AUREVE'}</span></div>
-   <p className="text-sm text-[#35251E]/75 mt-2">${price(p)}</p>
-   <div className="flex items-center justify-between gap-3 mt-3"><div className="flex gap-2">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+colourName(h)} title=${colourName(h)} aria-pressed=${i===k} onClick=${()=>setK(i)} className=${'w-5 h-5 rounded-full border border-black/20 '+(i===k?'ring-1 ring-offset-2 ring-[#35251E]':'')} style=${{background:h}}/>`)}</div><button aria-label="Buy now" onClick=${()=>sizesOf(p).length?open():add(p,c,undefined,true)} className="editorial-buy">Add to bag <span aria-hidden="true">↗</span></button></div>
-  </div>
- <//>`}function openAtelier(){
+  <h3 className="s text-xl sm:text-2xl mt-4 leading-tight"><button className="text-left" onClick=${open}>${p.n}</button></h3><p className="text-sm text-[#35251E]/70">${price(p)}</p>
+  <div className="flex gap-2 mt-2">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+colourName(h)} title=${colourName(h)} aria-pressed=${i===k} onClick=${()=>setK(i)} className=${'w-5 h-5 rounded-full border border-black/20 '+(i===k?'ring-1 ring-offset-2 ring-[#35251E]':'')} style=${{background:h}}/>`)}</div>
+  <button aria-label="Buy now" onClick=${()=>sizesOf(p).length?open():add(p,c,undefined,true)} className="mt-3 inline-flex items-center justify-center rounded-full bg-[#35251E] px-4 py-1.5 text-[10px] tracking-[.12em] uppercase text-[#F5F1E8] shadow-sm hover:bg-[#4a3429] active:scale-95 transition-all duration-200">Buy now</button>
+ <//>`}
+function openAtelier(){
  const screen=document.createElement('div');screen.className='atelier-door-screen';screen.setAttribute('aria-label','Entering the AUREVE atelier');
  const left=document.createElement('div');left.className='atelier-door atelier-door-left';const right=document.createElement('div');right.className='atelier-door atelier-door-right';
  const lk=document.createElement('span');lk.className='atelier-door-knob';const rk=document.createElement('span');rk.className='atelier-door-knob';left.append(lk);right.append(rk);screen.append(left,right);document.body.append(screen);
@@ -444,7 +407,7 @@ function App(){
  <section id="shop" className="max-w-6xl mx-auto px-6 pb-28">
   <${Letters} t="Featured pieces" c="s text-5xl sm:text-6xl mb-2"/><p className="mb-6 text-sm">Showing: ${f.t}</p>
   <div className="flex flex-wrap gap-2 mb-10">${['All','Shirts','Knitwear','Tailoring','Outerwear'].map(c=>html`<button key=${c} aria-pressed=${f.c===c} onClick=${()=>setF({g:f.g,c,ids:null,t:(f.g==='All'?'':f.g+', ')+(c==='All'?'all pieces':c)})} className=${'rounded-full px-5 py-2 text-sm border border-[#35251E]/25 '+(f.c===c?'bg-[#35251E] text-[#F5F1E8]':'')}>${c}</button>`)}<button onClick=${()=>setF({g:'All',c:'All',ids:null,t:'All pieces'})} className="underline text-sm px-3">Clear filters</button></div>
-  <div className="product-gallery grid grid-cols-2 lg:grid-cols-4 gap-x-3 sm:gap-x-5 lg:gap-x-6 gap-y-10 lg:gap-y-14"><${AnimatePresence}>${list.map((p,i)=>html`<${Card} key=${p.id} p=${p} featured=${i===0} wish=${wish.includes(p.id)} toggle=${()=>toggle(p.id)} add=${add} open=${()=>open(p)}/>`)}<//></div>
+  <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-8 gap-y-14"><${AnimatePresence}>${list.map(p=>html`<${Card} key=${p.id} p=${p} wish=${wish.includes(p.id)} toggle=${()=>toggle(p.id)} add=${add} open=${()=>open(p)}/>`)}<//></div>
   ${!list.length&&html`<p className="s text-2xl">No pieces match yet. Clear filters to see everything.</p>`}
  </section>
 
