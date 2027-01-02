@@ -62,6 +62,35 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 .ai-look-cta:hover{gap:17px}
 @media(max-width:767px){.ai-lookbook:before{width:95vw}.ai-lookbook:after{width:115vw}.ai-look-orb{width:min(76vw,320px)}.ai-lookbook-grid{gap:44px!important}}
 
+/* AUREVE hanging collection + clean product-view inspired by the supplied reference */
+.aureve-hanger-section{background:#fbfaf7;color:#24211e;padding:42px 0 38px;overflow:hidden}
+.aureve-hanger-head{display:flex;align-items:end;justify-content:space-between;gap:16px;max-width:1152px;margin:0 auto 20px;padding:0 24px}
+.aureve-hanger-track{display:flex;gap:14px;overflow-x:auto;padding:8px max(24px,calc((100vw - 1152px)/2)) 20px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.aureve-hanger-track::-webkit-scrollbar{display:none}
+.aureve-hanger-card{flex:0 0 clamp(148px,19vw,218px);scroll-snap-align:start;text-align:center;border:0;background:transparent;color:inherit;padding:0;cursor:pointer}
+.aureve-hanger-photo{height:clamp(190px,26vw,280px);position:relative;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,#f4f2ed,#eae7df);overflow:hidden}
+.aureve-hanger-photo:before{content:"";position:absolute;top:14px;left:50%;width:72%;height:1px;background:#b7a78e;transform:translateX(-50%)}
+.aureve-hanger-photo:after{content:"";position:absolute;top:5px;left:50%;width:10px;height:10px;border:1px solid #9e8a6c;border-radius:50%;transform:translateX(-50%)}
+.aureve-hanger-photo img{position:relative;z-index:1;width:100%;height:88%;object-fit:contain;mix-blend-mode:multiply;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.aureve-hanger-card:hover .aureve-hanger-photo img{transform:translateY(-5px) scale(1.045)}
+.aureve-hanger-name{font:500 20px 'Cormorant Garamond',Georgia,serif;margin-top:12px}
+.aureve-hanger-price{font-size:10px;letter-spacing:.12em;margin-top:4px;color:#766756}
+.aureve-hanger-open{font-size:9px;letter-spacing:.17em;text-transform:uppercase;border-bottom:1px solid #9d896d;padding-bottom:5px;margin-top:12px}
+.aureve-product-stage{background:#fff;min-height:calc(100svh - 84px);color:#24211e}
+.aureve-product-image-wrap{position:relative;display:flex;align-items:center;justify-content:center;min-height:540px;background:#faf9f6;overflow:hidden;touch-action:pan-y;perspective:1000px}
+.aureve-product-image{width:min(78%,560px);height:520px;object-fit:contain;mix-blend-mode:multiply;user-select:none;-webkit-user-drag:none;transition:transform .12s ease-out;filter:drop-shadow(0 20px 24px rgba(0,0,0,.06))}
+.aureve-product-colours{position:absolute;right:clamp(14px,4vw,42px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:13px;z-index:3}
+.aureve-product-colours button{width:15px;height:15px;border-radius:50%;border:1px solid rgba(0,0,0,.22);box-shadow:0 1px 3px #0002}
+.aureve-product-colours button[aria-pressed="true"]{outline:2px solid #24211e;outline-offset:3px}
+.aureve-product-info{max-width:560px;margin:0 auto;padding:24px 24px 48px;text-align:center}
+.aureve-product-info h1{font:400 clamp(32px,5vw,48px) 'Cormorant Garamond',Georgia,serif}
+.aureve-size-row{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:18px 0 20px}
+.aureve-size-row button{min-width:42px;height:34px;border-radius:999px;border:1px solid #d5d0c8;font-size:11px}
+.aureve-size-row button[aria-pressed="true"]{background:#191817;color:#fff;border-color:#191817}
+.aureve-add-bag{width:100%;height:48px;border-radius:999px;background:#171615;color:#fff;font-size:11px;letter-spacing:.08em;text-transform:none;transition:background .2s,transform .2s}
+.aureve-add-bag:active{transform:scale(.985)}
+@media(max-width:767px){.aureve-hanger-section{padding:34px 0 28px}.aureve-hanger-head{padding:0 18px}.aureve-hanger-track{gap:12px;padding-left:18px;padding-right:18px}.aureve-hanger-card{flex-basis:44vw}.aureve-hanger-photo{height:54vw;max-height:250px}.aureve-hanger-name{font-size:18px}.aureve-product-stage{min-height:calc(100svh - 70px)}.aureve-product-image-wrap{min-height:48svh;max-height:590px}.aureve-product-image{height:46svh;max-height:500px;width:78%}.aureve-product-info{padding:14px 24px 36px}}
+
 /* Video-matched mobile collection rail */
 .aureve-hanger-section{background:#f8f5ee;color:#35251e;padding:54px 0 48px;overflow:hidden}
 .aureve-hanger-track{display:flex;gap:18px;overflow-x:auto;padding:10px max(24px,calc((100vw - 1152px)/2)) 24px;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -176,26 +205,34 @@ const inp='w-full rounded-xl border border-black/20 bg-white/70 px-3 py-2 text-s
 const solid='rounded-full bg-[#35251E] text-[#F5F1E8] px-5 py-3 text-sm';
 
 function Detail({p,add,close}){
- const [k,setK]=useState(0),[photo,setPhoto]=useState(0),[selectedSize,setSelectedSize]=useState('');
+ const [k,setK]=useState(0),[photo,setPhoto]=useState(0),[selectedSize,setSelectedSize]=useState(''),[turn,setTurn]=useState(0),[drag,setDrag]=useState(null);
  const sizes=sizesOf(p);
  useEffect(()=>{scrollTo(0,0)},[]);
- const selected={...p,img:(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][photo])||(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][0])||p.img};
- const addCart=()=>{if(sizes.length&&!selectedSize)return;add(selected,p.col[k],selectedSize||undefined,false)};
- const buy=()=>{if(sizes.length&&!selectedSize)return;add(selected,p.col[k],selectedSize||undefined,true)};
- const mobileActions=html`<div className="detail-actions flex md:hidden justify-center gap-5 mt-4 mb-2"><button aria-label="Add to cart" onClick=${addCart} className="group flex items-center gap-2 rounded-full border border-[#35251E]/35 bg-white/90 px-5 py-3 text-[#35251E] shadow-sm active:scale-95 transition"><svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span className="text-[11px] tracking-[.12em] uppercase">Add to cart</span></button><button aria-label="Buy now" onClick=${buy} className="flex items-center gap-2 rounded-full bg-[#35251E] px-5 py-3 text-white shadow-md active:scale-95 transition"><svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span className="text-[11px] tracking-[.14em] uppercase">Buy now</span></button></div>`;
- const desktopActions=html`<div className="detail-actions hidden md:flex items-center gap-3 mt-3 mb-6"><button aria-label="Add to cart" title="Add to cart" onClick=${addCart} className="group h-14 w-14 hover:w-40 focus-visible:w-40 rounded-full border border-[#35251E]/35 bg-white/85 text-[#35251E] shadow-sm hover:shadow-xl flex items-center justify-center gap-2 overflow-hidden transition-all duration-500 hover:-translate-y-1"><svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span className="whitespace-nowrap text-xs tracking-[.12em] uppercase opacity-0 max-w-0 group-hover:opacity-100 group-hover:max-w-24 transition-all duration-300">Add to cart</span></button><button aria-label="Buy now" title="Buy now" onClick=${buy} className="group h-14 w-14 hover:w-36 focus-visible:w-36 rounded-full bg-[#35251E] text-white shadow-md hover:shadow-xl flex items-center justify-center gap-2 overflow-hidden transition-all duration-500 hover:-translate-y-1"><svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span className="whitespace-nowrap text-xs tracking-[.16em] uppercase opacity-0 max-w-0 group-hover:opacity-100 group-hover:max-w-20 transition-all duration-300">Buy now</span></button></div>`;
- return html`<section className="detail-enter max-w-6xl mx-auto px-6 pt-28 pb-24"><button className="underline text-sm mb-6" onClick=${close}>Back to shop</button>
-  <div className="grid md:grid-cols-2 gap-10"><div className="min-w-0"><div onPointerDown=${touch} onPointerMove=${e=>{tilt(e);touch(e)}} onPointerUp=${untouch} onPointerCancel=${untouch} onPointerLeave=${untouch} className="zoom self-start overflow-hidden aspect-[3/4] rounded-t-[999px]"><div role="img" aria-label=${p.n} className="relative w-full h-full overflow-hidden" style=${art('',p.col[k],'#8f7b5e')}><img src=${(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][photo])||(p.variantImgs&&p.variantImgs[k]&&p.variantImgs[k][0])||p.img||''} alt=${p.n} className="w-full h-full object-cover" onError=${e=>{e.currentTarget.style.display='none'}}/></div></div>
-  <div className="flex gap-2 mt-3 overflow-x-auto">${((p.variantImgs&&p.variantImgs[k])||[]).map((src,i)=>html`<button key=${i} onClick=${()=>setPhoto(i)} aria-label=${'View photo '+(i+1)} className=${'shrink-0 w-16 h-20 rounded-lg overflow-hidden border '+(photo===i?'border-[#35251E]':'border-black/10')}><img src=${src} alt=${p.n+' '+(i+1)} className="w-full h-full object-cover"/></button>`)}</div>
-  </div><div className="min-w-0 self-start md:sticky md:top-28">${p.tag&&html`<p className="inline-block border border-[#35251E]/40 rounded-full px-4 py-1 text-xs mb-4">${p.tag}</p>`}<h1 className="s text-5xl sm:text-6xl">${p.n}</h1>
-   <p className="mt-3 text-lg">${price(p)}</p><p className="mt-2 text-sm">${p.g} / ${p.c}</p>
-   <div className="size-panel mt-6 mb-4 rounded-2xl border border-[#35251E]/10 bg-white/55 p-5 shadow-sm"><p className="text-[10px] tracking-[.2em] uppercase mb-3 text-[#6b5d52]">Choose colour</p><div className="flex flex-wrap gap-3">${p.col.map((h,i)=>html`<button key=${h} aria-label=${'Colour '+(p.colorNames?.[i]||colourName(h))} title=${p.colorNames?.[i]||colourName(h)} aria-pressed=${i===k} onClick=${()=>{setK(i);setPhoto(0)}} className=${'w-9 h-9 rounded-full border border-black/20 transition-all duration-300 hover:scale-125 hover:-translate-y-1 '+(i===k?'ring-2 ring-offset-2 ring-[#35251E] scale-110 shadow-md':'')} style=${{background:h}}/>`)}</div><p className="text-xs mt-2 text-[#6b5d52]">${p.colorNames?.[k]||colourName(p.col[k])}</p></div>
-   ${sizes.length>0&&html`<div className="mt-6 mb-5 rounded-2xl border border-[#35251E]/10 bg-white/55 p-5 shadow-sm"><div className="flex items-center justify-between mb-3"><p className="text-[10px] tracking-[.2em] uppercase text-[#6b5d52]">Choose your size</p><span className="text-[10px] text-[#8B7258]">${selectedSize?'Selected: '+selectedSize:'Required'}</span></div><div className="flex flex-wrap gap-2">${sizes.map(size=>html`<button key=${size} type="button" aria-pressed=${selectedSize===size} onClick=${()=>setSelectedSize(size)} className=${'min-w-12 h-11 px-4 rounded-xl border text-sm transition-all '+(selectedSize===size?'bg-[#35251E] text-[#F5F1E8] border-[#35251E] shadow-md':'bg-white/70 border-[#35251E]/20 hover:border-[#35251E]')}>${size}</button>`)}</div>${!selectedSize&&html`<p className="text-[11px] text-[#9b5b45] mt-3">Please select a size before adding to bag.</p>`}</div>`}
-   ${mobileActions}
-   ${desktopActions}
-   ${p.description&&html`<div className="mt-7 border-t border-[#35251E]/15 pt-5"><h2 className="s text-2xl mb-3">Product Description</h2><p className="text-sm leading-7 text-[#5f5148] whitespace-pre-line">${p.description}</p></div>`}
-  </div></div></section>`}
-
+ const photos=(p.variantImgs&&p.variantImgs[k])||[];
+ const src=photos[photo]||photos[0]||p.img||p.alt||'';
+ const addCart=()=>{if(sizes.length&&!selectedSize)return;add({...p,img:src},p.col[k],selectedSize||undefined,false)};
+ const onDown=e=>{setDrag({x:e.clientX,turn});e.currentTarget.setPointerCapture?.(e.pointerId)};
+ const onMove=e=>{if(drag)setTurn(Math.max(-24,Math.min(24,drag.turn+(e.clientX-drag.x)*.12)))};
+ const onUp=()=>setDrag(null);
+ return html`<section className="aureve-product-stage detail-enter pt-24 pb-10">
+  <div className="max-w-5xl mx-auto px-5"><button className="text-[11px] tracking-[.12em] uppercase mb-3" onClick=${close}>← Back to collection</button></div>
+  <div className="max-w-5xl mx-auto grid md:grid-cols-[1.15fr_.85fr] items-center gap-3 md:gap-10 px-0 md:px-6">
+   <div className="aureve-product-image-wrap" onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onUp} onPointerCancel=${onUp} onPointerLeave=${onUp}>
+    <img src=${src} alt=${p.n} draggable="false" className="aureve-product-image" style=${{transform:'rotateY('+turn+'deg)'}} onError=${e=>{e.currentTarget.style.opacity='0'}}/>
+    <div className="aureve-product-colours" aria-label="Choose colour">${p.col.map((h,i)=>html`<button key=${h} type="button" title=${p.colorNames?.[i]||colourName(h)} aria-label=${'Choose '+(p.colorNames?.[i]||colourName(h))} aria-pressed=${i===k} style=${{background:h}} onClick=${()=>{setK(i);setPhoto(0);setTurn(0)}}/>`)}</div>
+    ${photos.length>1&&html`<div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">${photos.map((_,i)=>html`<button key=${i} aria-label=${'View image '+(i+1)} onClick=${()=>setPhoto(i)} className=${'w-1.5 h-1.5 rounded-full '+(photo===i?'bg-[#24211e]':'bg-[#24211e]/25')}/>`)}</div>`}
+   </div>
+   <div className="aureve-product-info md:text-left">
+    <p className="text-[9px] tracking-[.28em] uppercase text-[#81776b] mb-2">AUREVE · COLLECTION</p>
+    <h1>${p.n}</h1><p className="text-sm mt-1">${price(p)}</p>
+    <p className="text-[10px] text-[#81776b] mt-2">${p.colorNames?.[k]||colourName(p.col[k])} · Drag the piece to turn</p>
+    ${sizes.length>0&&html`<div className="mt-7"><div className="flex justify-between text-[9px] tracking-[.18em] uppercase"><span>Size</span><span>${selectedSize?'Selected '+selectedSize:'Choose your size'}</span></div><div className="aureve-size-row">${sizes.map(size=>html`<button key=${size} type="button" aria-pressed=${selectedSize===size} onClick=${()=>setSelectedSize(size)}>${size}</button>`)}</div></div>`}
+    <button className="aureve-add-bag" onClick=${addCart}>${sizes.length&&!selectedSize?'Select a size':'＋  Add to bag'}</button>
+    ${p.description&&html`<p className="text-xs leading-6 text-[#81776b] mt-6 whitespace-pre-line">${p.description}</p>`}
+   </div>
+  </div>
+ </section>`
+}
 function TrackOrder(){
  const [orderId,setOrderId]=useState(''),[phone,setPhone]=useState(''),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const lookup=async()=>{setBusy(true);setError('');setResult(null);try{const r=await fetch('/api/orders?order_id='+encodeURIComponent(orderId.trim())+'&phone='+encodeURIComponent(phone.trim()));const j=await r.json();if(!r.ok)throw new Error(j.error||'Order not found');setResult(j.order)}catch(e){setError(e.message)}finally{setBusy(false)}};
@@ -396,6 +433,12 @@ function App(){
  <div aria-hidden="true" className="overflow-hidden bg-[#35251E] text-[#F5F1E8] py-4"><div className="marquee s text-2xl whitespace-nowrap">${[0,1].map(i=>html`<span key=${i}>${'Quiet luxury ✦ Timeless tailoring ✦ Made to last ✦ '.repeat(4)}</span>`)}</div></div>
 
  
+
+
+ <section className="aureve-hanger-section" aria-label="AUREVE hanging collection">
+  <div className="aureve-hanger-head"><div><p className="text-[9px] tracking-[.3em] uppercase text-[#8b7258] mb-2">AUREVE · NEW COLLECTION</p><h2 className="s text-4xl sm:text-5xl">The collection</h2></div><button onClick=${()=>go('shop')} className="text-[9px] tracking-[.16em] uppercase border-b border-[#9d896d] pb-1">View all pieces ↗</button></div>
+  <div className="aureve-hanger-track">${P.slice(0,12).map(p=>html`<button key=${p.id} className="aureve-hanger-card" onClick=${()=>open(p)}><div className="aureve-hanger-photo"><img src=${p.img||p.alt||''} alt=${p.n} loading="lazy" onError=${e=>{e.currentTarget.style.opacity='0'}}/></div><p className="aureve-hanger-name">${p.n}</p><p className="aureve-hanger-price">${price(p)}</p><span className="aureve-hanger-open inline-block">Discover piece</span></button>`)}</div>
+ </section>
 
  <section id="ai-lookbook" className="ai-lookbook py-24 sm:py-32">
   <div className="max-w-6xl mx-auto px-6">
