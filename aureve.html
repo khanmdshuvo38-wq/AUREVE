@@ -51,15 +51,15 @@ const inp='w-full rounded-xl border border-black/20 bg-white/70 px-3 py-2 text-s
 const solid='rounded-full bg-[#35251E] text-[#F5F1E8] px-5 py-3 text-sm';
 
 function Detail({p,add,close}){
- const [z,setZ]=useState(''),[err,setErr]=useState('');
+ const [z,setZ]=useState(''),[err,setErr]=useState(''),[zoom,setZoom]=useState(false);
  useEffect(()=>{scrollTo(0,0)},[]);
  const buy=now=>{if(sizesOf(p).length&&!z)return setErr('Please select a size.');add(p,p.col[0],z,now)};
  return html`<section className="max-w-6xl mx-auto px-6 pt-28 pb-24"><button className="underline text-sm mb-6" onClick=${close}>Back to shop</button>
-  <div className="grid md:grid-cols-2 gap-10"><div role="button" tabIndex="0" onClick=${open} onKeyDown=${e=>e.key==='Enter'&&open()} aria-label=${'View '+p.n} className="ph aspect-[3/4] rounded-t-[999px]" style=${art(p.img,p.col[0],'#8f7b5e')}/>
+  <div className="grid md:grid-cols-2 gap-10"><button type="button" onClick=${()=>setZoom(true)} aria-label=${'Zoom '+p.n+' image'} className="ph relative aspect-[3/4] w-full rounded-t-[999px] overflow-hidden cursor-zoom-in group" style=${{...art(p.img,p.col[0],'#8f7b5e'),backgroundSize:'cover'}}><span className="absolute bottom-4 right-4 glass rounded-full px-4 py-2 text-xs">Click to zoom +</span></button>
   <div className="self-center">${p.tag&&html`<p className="inline-block border border-[#35251E]/40 rounded-full px-4 py-1 text-xs mb-4">${p.tag}</p>`}<h1 className="s text-5xl sm:text-6xl">${p.n}</h1>
    <div className="mt-3 flex items-baseline gap-3">${discount(p)>0&&html`<s className="text-sm text-[#8b8178]">৳ ${Number(p.price).toLocaleString('en-BD')}</s>`}<p className="text-lg">${price(p)}</p></div><p className="mt-4 text-sm">${p.g} / ${p.c}${p.color?html`<br/>Colour: ${p.color}`:''}</p>
    <div className="flex flex-wrap gap-2 my-6">${sizesOf(p).map(x=>html`<button key=${x} aria-pressed=${x===z} onClick=${()=>{setZ(x);setErr('')}} className=${'w-14 h-12 rounded-full border border-[#35251E]/40 text-sm '+(x===z?'bg-[#35251E] text-[#F5F1E8]':'')}>${x}</button>`)}</div>
-   <p role="alert" className="text-sm mb-3">${err}</p><div className="flex flex-wrap gap-3"><button className="rounded-full border border-[#35251E] px-8 py-4 text-sm" onClick=${()=>buy(false)}>Add to cart</button><button className=${solid} onClick=${()=>buy(true)}>Buy now</button></div></div></div></section>`}
+   <p role="alert" className="text-sm mb-3">${err}</p><div className="flex flex-wrap items-center gap-4 mt-8"><${motion.div} animate=${{y:[0,-6,0]}} transition=${{repeat:Infinity,duration:2.8,ease:'easeInOut'}}><${Magnet} light onClick=${()=>buy(true)}>Order now <span aria-hidden="true" className="ml-2">↗</span><//></motion.div><button className="rounded-full border border-[#35251E] px-7 py-4 text-sm hover:bg-[#35251E] hover:text-[#F5F1E8] transition" onClick=${()=>buy(false)}>Add to cart</button></div></div></div>${zoom&&html`<div role="dialog" aria-modal="true" aria-label=${p.n+' enlarged image'} onClick=${()=>setZoom(false)} className="fixed inset-0 z-[100] bg-[#171715]/95 backdrop-blur-md p-5 sm:p-10 grid place-items-center cursor-zoom-out"><button type="button" onClick=${()=>setZoom(false)} aria-label="Close zoom" className="absolute top-5 right-5 z-10 rounded-full border border-white/50 text-white w-11 h-11 text-2xl">×</button><div className="ph w-full h-full max-w-5xl rounded-xl" style=${{...art(p.img,p.col[0],'#8f7b5e'),backgroundSize:'contain',backgroundRepeat:'no-repeat',backgroundPosition:'center'}}/></div>`}</section>`}
 
 function Admin({d,set,close}){
  const [note,setNote]=useState('');
