@@ -3,7 +3,7 @@ const Atelier = lazy(() => import('./Atelier.jsx'));
 import { authClient } from './auth';
 
 const ADMIN_EMAIL = 'khanshuvokhan185@gmail.com';
-const empty = { name:'', description:'', price:'', category:"Men's Fashion", image_url:'', sizes:'S, M, L, XL', stock:'0', colors:[{name:'Default',hex:'#35251E',images:[]}] };
+const empty = { name:'', description:'', price:'', discount_percent:'0', category:"Men's Fashion", image_url:'', sizes:'S, M, L, XL', stock:'0', colors:[{name:'Default',hex:'#35251E',images:[]}] };
 
 async function api(path, token, options={}) {
   const response = await fetch(path, {
@@ -136,7 +136,7 @@ export default function App() {
     try{
       const token=await tokenFor();
       const colors=(form.colors||[]).map(c=>({...c,images:(c.images||[]).filter(Boolean)}));
-      const payload={...form,colors, image_url:colors[0]?.images?.[0]||form.image_url,price:Number(form.price),stock:Number(form.stock),sizes:form.sizes.split(',').map(x=>x.trim()).filter(Boolean),id:editing||undefined,active:true};
+      const payload={...form,colors, image_url:colors[0]?.images?.[0]||form.image_url,price:Number(form.price),discount_percent:Number(form.discount_percent||0),stock:Number(form.stock),sizes:form.sizes.split(',').map(x=>x.trim()).filter(Boolean),id:editing||undefined,active:true};
       await api('/api/admin/products',token,{method:editing?'PUT':'POST',body:JSON.stringify(payload)});
       setForm(empty);setEditing(null);setMessage('Product saved.');await refresh();
     }catch(err){setError(err.message);}
@@ -212,7 +212,9 @@ export default function App() {
         <h2>{editing?'Edit product':'Add product'}</h2>
         <label>Product name</label><input style={field} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/>
         <label>Description</label><textarea style={field} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
-        <label>Price (BDT)</label><input style={field} type="number" min="0" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} required/>
+        <label>Original price (BDT)</label><input style={field} type="number" min="0" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} required/>
+        <label>Discount percentage (%)</label><input style={field} type="number" min="0" max="100" step="1" value={form.discount_percent??'0'} onChange={e=>setForm({...form,discount_percent:e.target.value})} placeholder="0 = no discount"/>
+        {Number(form.discount_percent)>0&&Number(form.price)>0&&<div style={{background:'#f7f2eb',border:'1px solid #e8dfd4',borderRadius:9,padding:12,margin:'-4px 0 14px'}}><small style={{color:'#806c5c'}}>DISCOUNT PREVIEW</small><div style={{display:'flex',gap:10,alignItems:'baseline',flexWrap:'wrap'}}><span style={{textDecoration:'line-through',color:'#8b8178'}}>৳{Number(form.price).toLocaleString('en-BD')}</span><b style={{fontSize:19,color:'#30241e'}}>৳{(Number(form.price)*(1-Number(form.discount_percent)/100)).toLocaleString('en-BD',{maximumFractionDigits:2})}</b><span style={{background:'#30241e',color:'#fff',borderRadius:20,padding:'2px 8px',fontSize:12}}>{Number(form.discount_percent)}% OFF</span></div></div>
         <label>Category</label><input style={field} value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/>
         <h3 style={{fontSize:16,margin:'18px 0 8px'}}>Colours & photos</h3>
         {(form.colors||[]).map((variant,index)=><div key={index} style={{border:'1px solid #e4dbd0',borderRadius:10,padding:12,marginBottom:12}}>
@@ -229,8 +231,8 @@ export default function App() {
         <button style={btn}>{editing?'Update product':'Add product'}</button> {editing&&<button type="button" onClick={()=>{setEditing(null);setForm(empty)}}>Cancel</button>}
       </form>
       <div style={{display:'grid',gap:12,alignContent:'start'}}>{products.map(p=><article key={p.id} style={{background:'#fff',padding:14,borderRadius:8,display:'flex',gap:14,alignItems:'center',flexWrap:'wrap'}}>
-        {p.image_url&&<img src={p.image_url} alt="" style={{width:72,height:90,objectFit:'cover'}}/>}<div style={{flex:1,minWidth:150}}><b>{p.name}</b><p>৳{Number(p.price).toLocaleString()} · Stock {p.stock} · {p.active?'Active':'Hidden'}</p></div>
-        <button onClick={()=>{setEditing(p.id);setForm({...p,price:String(p.price),sizes:Array.isArray(p.sizes)?p.sizes.join(', '):'',stock:String(p.stock||0),colors:Array.isArray(p.colors)&&p.colors.length?p.colors.map(c=>typeof c==='string'?{name:c,hex:c,images:[]}:({...c,images:Array.isArray(c.images)?c.images:[]})):[{name:'Default',hex:'#35251E',images:p.image_url?[p.image_url]:[]}]})}}>Edit</button><button onClick={()=>remove(p.id)}>Delete</button>
+        {p.image_url&&<img src={p.image_url} alt="" style={{width:72,height:90,objectFit:'cover'}}/>}<div style={{flex:1,minWidth:150}}><b>{p.name}</b><p>{Number(p.discount_percent)>0?<><s style={{color:'#93877d'}}>৳{Number(p.price).toLocaleString()}</s> <b>৳{(Number(p.price)*(1-Number(p.discount_percent)/100)).toLocaleString('en-BD',{maximumFractionDigits:2})}</b> <span style={{color:'#9b3e32',fontWeight:700}}>{p.discount_percent}% OFF</span></>:<>৳{Number(p.price).toLocaleString()}</>} · Stock {p.stock} · {p.active?'Active':'Hidden'}</p></div>
+        <button onClick={()=>{setEditing(p.id);setForm({...p,price:String(p.price),discount_percent:String(p.discount_percent??0),sizes:Array.isArray(p.sizes)?p.sizes.join(', '):'',stock:String(p.stock||0),colors:Array.isArray(p.colors)&&p.colors.length?p.colors.map(c=>typeof c==='string'?{name:c,hex:c,images:[]}:({...c,images:Array.isArray(c.images)?c.images:[]})):[{name:'Default',hex:'#35251E',images:p.image_url?[p.image_url]:[]}]})}}>Edit</button><button onClick={()=>remove(p.id)}>Delete</button>
       </article>)}</div>
     </section>:<section style={{display:'grid',gap:12}}>{orders.map(o=><article key={o.id} style={{background:'#fff',padding:16,borderRadius:8}}>
       <b>Order #{String(o.id).slice(0,8)}</b> · {o.customer_name} · {o.phone}<p>{o.address}</p><p>Total: ৳{Number(o.total_amount??o.total??0).toLocaleString()}</p>
