@@ -51,6 +51,7 @@ export default function App() {
   const [message,setMessage]=useState('');
   const [products,setProducts]=useState([]);
   const [orders,setOrders]=useState([]);
+  const [metrics,setMetrics]=useState({totalSales:0,activeVisitors:0});
   const [payments,setPayments]=useState({bkash:'',nagad:'',rocket:''});
   const [tab,setTab]=useState('products');
   const [form,setForm]=useState(empty);
@@ -60,10 +61,31 @@ export default function App() {
   const tokenFor=async()=>{ const {data,error}=await authClient.token(); if(error||!data?.token) throw new Error(error?.message||'Could not get admin token'); return data.token; };
   async function refresh(){
     const token=await tokenFor();
-    const [p,o,pay]=await Promise.all([api('/api/admin/products',token),api('/api/admin/orders',token),api('/api/admin/settings',token)]);
+    const [p,o,pay,m]=await Promise.all([api('/api/admin/products',token),api('/api/admin/orders',token),api('/api/admin/settings',token),api('/api/admin/metrics',token)]);
     setProducts(p.products||[]); setOrders(o.orders||[]); setPayments(pay.payments||{bkash:'',nagad:'',rocket:''});
+    setMetrics({totalSales:Number(m.totalSales||0),activeVisitors:Number(m.activeVisitors||0)});
   }
   useEffect(()=>{ if(session?.user?.email?.toLowerCase()===ADMIN_EMAIL) refresh().catch(e=>setError(e.message)); },[session]);
+  useEffect(()=>{
+    if(session?.user?.email?.toLowerCase()!==ADMIN_EMAIL) return;
+    const timer=setInterval(()=>refresh().catch(e=>setError(e.message)),15000);
+    return ()=>clearInterval(timer);
+  },[session]);
+  useEffect(()=>{
+    if(window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/atelier')) return;
+    let visitorId='';
+    try {
+      visitorId=localStorage.getItem('aureve_visitor_id')||'';
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(visitorId)) {
+        visitorId=crypto.randomUUID();
+        localStorage.setItem('aureve_visitor_id',visitorId);
+      }
+    } catch { return; }
+    const ping=()=>fetch('/api/visitor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor_id:visitorId}),keepalive:true}).catch(()=>{});
+    ping();
+    const timer=setInterval(ping,20000);
+    return ()=>clearInterval(timer);
+  },[]);
   async function authenticate(e){
     e.preventDefault(); setError(''); setMessage(''); setBusy(true);
     try {
@@ -179,6 +201,10 @@ export default function App() {
       @media(max-width:760px){.admin-shell{padding:12px!important}.admin-shell header{padding:17px;border-radius:13px}.admin-shell section[style*="minmax(280px,380px)"]{grid-template-columns:minmax(0,1fr)!important}.admin-shell nav{width:100%}.admin-shell nav button{flex:1}.admin-shell form{padding:17px!important}.admin-shell article{align-items:flex-start!important}.admin-shell article select{max-width:100%;margin:8px 0 0}.admin-shell article button{padding:9px 12px!important}}
     `}</style>
     <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}><h1 style={{letterSpacing:'.2em',fontFamily:'Georgia',fontWeight:400}}>AUREVE <small style={{fontSize:12,letterSpacing:'.1em'}}>ADMIN</small></h1><div style={{display:'flex',gap:10,flexWrap:'wrap'}}><a href="/" style={{...btn,textDecoration:'none',display:'inline-flex',alignItems:'center'}}>View Store</a><button style={btn} onClick={logout}>Sign out</button></div></header>
+    <section aria-label="Store overview" style={{maxWidth:1440,margin:'0 auto 20px',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:14}}>
+      <article style={{background:'#fff',border:'1px solid #e8e0d6',borderRadius:15,padding:'20px 22px',boxShadow:'0 6px 22px #35251a08'}}><small style={{color:'#887665',letterSpacing:'.12em'}}>TOTAL SALES</small><div style={{fontFamily:'Georgia',fontSize:30,marginTop:8}}>৳{metrics.totalSales.toLocaleString('en-BD',{maximumFractionDigits:2})}</div><small style={{color:'#887665'}}>Delivered orders only</small></article>
+      <article style={{background:'#fff',border:'1px solid #e8e0d6',borderRadius:15,padding:'20px 22px',boxShadow:'0 6px 22px #35251a08'}}><small style={{color:'#887665',letterSpacing:'.12em'}}>LIVE VISITORS</small><div style={{fontFamily:'Georgia',fontSize:30,marginTop:8}}>{metrics.activeVisitors}</div><small style={{color:'#887665'}}>Active in the last 90 seconds · refreshes every 15s</small></article>
+    </section>
     <nav style={{display:'flex',gap:10,margin:'22px 0'}}><button style={btn} onClick={()=>setTab('products')}>Products ({products.length})</button><button style={btn} onClick={()=>setTab('orders')}>Orders ({orders.length})</button><button style={btn} onClick={()=>setTab('payments')}>Payments</button></nav>
     {error&&<p style={{color:'#a22'}}>{error}</p>}{message&&<p style={{color:'#176b42'}}>{message}</p>}
     {tab==='payments'?<section style={{maxWidth:700,background:'#fff',padding:24,borderRadius:15}}><form onSubmit={savePayments}><h2>Payment numbers</h2><p style={{color:'#75685e'}}>Customers will see these numbers at checkout. Leave blank to hide a method.</p><label>bKash personal/merchant number</label><input inputMode='numeric' placeholder='01XXXXXXXXX' value={payments.bkash} onChange={e=>setPayments({...payments,bkash:e.target.value})}/><label>Nagad number</label><input inputMode='numeric' placeholder='01XXXXXXXXX' value={payments.nagad} onChange={e=>setPayments({...payments,nagad:e.target.value})}/><label>Rocket number</label><input inputMode='numeric' placeholder='01XXXXXXXXX' value={payments.rocket} onChange={e=>setPayments({...payments,rocket:e.target.value})}/><button type='submit'>Save payment numbers</button></form></section>:tab==='products'?<section style={{display:'grid',gridTemplateColumns:'minmax(280px,380px) 1fr',gap:24}}>
