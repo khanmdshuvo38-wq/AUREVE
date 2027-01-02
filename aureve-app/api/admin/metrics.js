@@ -23,7 +23,7 @@ export default async function handler(req, res) {
         SELECT
           COALESCE(SUM(CASE WHEN status = 'Delivered' THEN COALESCE(total_amount, total) ELSE 0 END), 0)::numeric AS total_sales,
           COALESCE(SUM(CASE WHEN status = 'Delivered' AND created_at >= date_trunc('month', now()) AND created_at < date_trunc('month', now()) + interval '1 month' THEN COALESCE(total_amount, total) ELSE 0 END), 0)::numeric AS month_sales,
-          COALESCE(SUM(CASE WHEN status = 'Delivered' AND created_at >= date_trunc('month', now()) - interval '1 month' AND created_at < date_trunc('month', now()) THEN COALESCE(total_amount, total) ELSE 0 END), 0)::numeric AS previous_month_sales,
+          COALESCE(SUM(CASE WHEN status = 'Delivered' AND created_at >= date_trunc('month', now()) - interval '1 month' AND created_at < date_trunc('month', now()) - interval '1 month' + (now() - date_trunc('month', now())) THEN COALESCE(total_amount, total) ELSE 0 END), 0)::numeric AS previous_month_sales,
           COUNT(*) FILTER (WHERE status = 'Delivered')::int AS delivered_orders,
           COUNT(*)::int AS total_orders,
           COUNT(*) FILTER (WHERE status = 'Pending')::int AS pending_orders,
