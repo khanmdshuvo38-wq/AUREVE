@@ -280,7 +280,7 @@ function Detail({p,add,close}){
  const rawPhotos=p.variantImgs?.[k];
  const photos=Array.isArray(rawPhotos)?rawPhotos.filter(Boolean):(typeof rawPhotos==='string'&&rawPhotos?[rawPhotos]:[]);
  const src=photos[photo]||photos[0]||p.img||p.alt||'';
- const addCart=()=>{if(!selectedSize){setSizeError(true);return}add({...p,img:src},colours[k]||colours[0],selectedSize,true)};
+ const addCart=now=>{if(!selectedSize){setSizeError(true);return}add({...p,img:src},colours[k]||colours[0],selectedSize,now)};
  const moveBuy=e=>{if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=e.currentTarget.getBoundingClientRect();buyX.set((e.clientX-r.left-r.width/2)*.055);buyY.set((e.clientY-r.top-r.height/2)*.08)};
  const resetBuy=()=>{buyX.set(0);buyY.set(0)};
  const onDown=e=>{setDrag({x:e.clientX,turn});e.currentTarget.setPointerCapture?.(e.pointerId)};
@@ -305,7 +305,7 @@ function Detail({p,add,close}){
     <h1>${p.n}</h1><p className="text-sm mt-1">${price(p)}</p>
     <p className="text-[10px] text-[#81776b] mt-2">${p.colorNames?.[k]||colourName(colours[k]||colours[0])} · 360° interactive view</p>
     <div className="mt-7"><div className="flex justify-between text-[9px] tracking-[.18em] uppercase"><span>Size</span><span>${selectedSize?'Selected '+selectedSize:'Choose your size'}</span></div><div className="aureve-size-row">${availableSizes.map(size=>html`<button key=${size} type="button" aria-pressed=${selectedSize===size} onClick=${()=>{setSelectedSize(size);setSizeError(false)}}>${size}</button>`)}</div>${sizeError&&html`<p role="alert" className="text-xs text-red-700 mt-2">Please select a size before continuing.</p>`}</div>
-    <${motion.button} type="button" style=${{x:buyX,y:buyY}} whileHover=${{scale:1.015}} whileTap=${{scale:.985}} onPointerMove=${moveBuy} onPointerLeave=${resetBuy} className="aureve-add-bag aureve-buy-now" onClick=${addCart}>BUY NOW</${motion.button}>
+    <div className="mt-4 grid gap-3"><${motion.button} type="button" style=${{x:buyX,y:buyY}} whileHover=${{scale:1.015}} whileTap=${{scale:.985}} onPointerMove=${moveBuy} onPointerLeave=${resetBuy} className="aureve-add-bag aureve-buy-now" onClick=${()=>addCart(true)}>BUY NOW</${motion.button}><button type="button" className="w-full h-12 rounded-full border border-[#24211e]/35 text-[11px] tracking-[.08em] hover:bg-[#24211e] hover:text-white transition-colors" onClick=${()=>addCart(false)}>＋ ADD TO BAG</button></div>
     ${p.description&&html`<p className="text-xs leading-6 text-[#81776b] mt-6 whitespace-pre-line">${p.description}</p>`}
    </div>
   </div>
