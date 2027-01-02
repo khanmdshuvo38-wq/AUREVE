@@ -150,6 +150,12 @@ export default function App() {
     try{const token=await tokenFor();await api('/api/admin/orders',token,{method:'PATCH',body:JSON.stringify({id,status})});await refresh();setMessage('Order status updated.');}
     catch(err){setError(err.message);}
   }
+  async function deleteOrder(id){
+    if(!window.confirm('Permanently delete this order? This cannot be undone.')) return;
+    setError('');setMessage('Deleting order...');
+    try{const token=await tokenFor();await api('/api/admin/orders',token,{method:'DELETE',body:JSON.stringify({id})});await refresh();setMessage('Order deleted successfully.');}
+    catch(err){setError(err.message);setMessage('');}
+  }
   async function savePayments(e){e.preventDefault();setError('');setMessage('Saving payment numbers...');try{const token=await tokenFor();const r=await api('/api/admin/settings',token,{method:'PUT',body:JSON.stringify(payments)});setPayments(r.payments||payments);setMessage('Payment numbers saved successfully.');}catch(err){setError(err.message);setMessage('');}}
   async function logout(){await authClient.signOut();setSession(null);setProducts([]);setOrders([]);}
   const field={width:'100%',padding:12,border:'1px solid #d8d0c5',borderRadius:6,background:'#fff',margin:'6px 0 14px',boxSizing:'border-box'};
@@ -236,7 +242,7 @@ export default function App() {
       </article>)}</div>
     </section>:<section style={{display:'grid',gap:12}}>{orders.map(o=><article key={o.id} style={{background:'#fff',padding:16,borderRadius:8}}>
       <b>Order #{String(o.id).slice(0,8)}</b> · {o.customer_name} · {o.phone}<p>{o.address}</p><p>Total: ৳{Number(o.total_amount??o.total??0).toLocaleString()}</p>
-      <label>Status </label><select value={o.status||'Pending'} onChange={e=>changeStatus(o.id,e.target.value)}>{['Pending','Accepted','Processing','Shipped','Delivered','Cancelled'].map(s=><option key={s}>{s}</option>)}</select>
+      <div style={{display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}><label>Status </label><select value={o.status||'Pending'} onChange={e=>changeStatus(o.id,e.target.value)}>{['Pending','Accepted','Processing','Shipped','Delivered','Cancelled'].map(s=><option key={s}>{s}</option>)}</select><button type="button" onClick={()=>deleteOrder(o.id)} style={{...btn,background:'#8b3028',padding:'8px 13px'}}>Delete order</button></div>
     </article>)}</section>}
   </main>;
 }
