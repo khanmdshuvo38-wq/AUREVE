@@ -105,6 +105,28 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 .aureve-hanger-price{font-size:10px;letter-spacing:.12em;margin-top:4px;color:#766756}
 .aureve-hanger-open{font-size:9px;letter-spacing:.17em;text-transform:uppercase;border-bottom:1px solid #9d896d;padding-bottom:5px;margin-top:12px}
 @media(max-width:767px){.aureve-hanger-section{padding:38px 0 30px}.aureve-hanger-track{gap:12px;padding-left:18px;padding-right:18px}.aureve-hanger-card{flex-basis:44vw}.aureve-hanger-photo{height:54vw;max-height:250px}.aureve-hanger-name{font-size:18px}}
+
+/* Real hanging rail presentation + draggable 360-style product turn */
+.aureve-rail{position:relative;padding-top:18px}
+.aureve-rail-bar{height:3px;border-radius:4px;background:linear-gradient(90deg,#8d765a,#d4c3a7 25%,#8d765a 70%,#d4c3a7);margin:0 24px;box-shadow:0 2px 4px #4c38251c}
+.aureve-hanger-track{padding-top:0!important;align-items:flex-start}
+.aureve-hanger-card{position:relative;flex-shrink:0}
+.aureve-hanger-photo{background:transparent!important;border-radius:0!important;overflow:visible!important;height:clamp(235px,30vw,330px)!important}
+.aureve-hanger-photo:before{display:none!important}
+.aureve-hanger-photo:after{display:none!important}
+.aureve-hook{position:absolute;z-index:2;top:-18px;left:50%;width:13px;height:22px;border:2px solid #9a876c;border-bottom:0;border-radius:10px 10px 0 0;transform:translateX(-50%)}
+.aureve-hanger-wire{position:absolute;z-index:2;top:2px;left:50%;width:76%;height:38px;transform:translateX(-50%);border-top:2px solid #b7a78e;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 1px 1px #0002)}
+.aureve-hanger-photo img{height:calc(100% - 26px)!important;width:94%!important;margin-top:30px;object-fit:contain;filter:drop-shadow(0 10px 9px rgba(35,26,18,.13));mix-blend-mode:multiply;transform-origin:50% 8%}
+.aureve-hanger-card:hover .aureve-hanger-photo img{transform:rotate(1.5deg) translateY(2px)!important}
+.aureve-hanger-name{margin-top:4px!important}
+.aureve-product-image-wrap{perspective:1200px;touch-action:pan-y;cursor:grab}
+.aureve-product-image-wrap:active{cursor:grabbing}
+.aureve-turntable{position:relative;width:min(78%,560px);height:520px;display:flex;align-items:center;justify-content:center;transform-style:preserve-3d;transition:transform .08s linear;will-change:transform}
+.aureve-turntable .aureve-product-image{width:100%;height:100%;transform-origin:center;backface-visibility:visible}
+.aureve-product-glint{position:absolute;inset:5% 12%;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.22) 49%,transparent 61%);mix-blend-mode:screen;opacity:.55}
+.aureve-rotate-hint{position:absolute;bottom:15px;left:18px;font-size:8px;letter-spacing:.2em;color:#857969}
+@media(max-width:767px){.aureve-rail-bar{margin:0 18px}.aureve-hanger-photo{height:58vw!important;max-height:285px}.aureve-turntable{height:46svh;max-height:500px;width:78%}.aureve-turntable .aureve-product-image{height:100%;width:100%}}
+
 /* Discount liquid-glass badge */
 .discount-glass{position:absolute;z-index:5;top:18px;right:16px;min-width:58px;height:42px;padding:0 13px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:#fff!important;font:700 13px Manrope,sans-serif;letter-spacing:.02em;background:linear-gradient(135deg,rgba(255,82,91,.88),rgba(170,18,35,.76) 58%,rgba(112,10,28,.82));border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 1px 1px rgba(255,255,255,.55),inset 0 -5px 12px rgba(75,0,12,.2),0 8px 22px rgba(135,12,31,.3);text-shadow:0 1px 3px rgba(70,0,10,.3);transform:translateZ(35px);transform-origin:center;overflow:hidden;isolation:isolate;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,filter .28s ease}
 .discount-glass:before{content:"";position:absolute;z-index:-1;inset:-60% auto -60% -55%;width:45%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);animation:discountShine 3.2s ease-in-out infinite}
@@ -212,20 +234,26 @@ function Detail({p,add,close}){
  const src=photos[photo]||photos[0]||p.img||p.alt||'';
  const addCart=()=>{if(sizes.length&&!selectedSize)return;add({...p,img:src},p.col[k],selectedSize||undefined,false)};
  const onDown=e=>{setDrag({x:e.clientX,turn});e.currentTarget.setPointerCapture?.(e.pointerId)};
- const onMove=e=>{if(drag)setTurn(Math.max(-24,Math.min(24,drag.turn+(e.clientX-drag.x)*.12)))};
+ const onMove=e=>{if(drag)setTurn(drag.turn+(e.clientX-drag.x)*.9)};
  const onUp=()=>setDrag(null);
+ const angle=((turn%360)+360)%360;
+ const flip=angle>90&&angle<270;
  return html`<section className="aureve-product-stage detail-enter pt-24 pb-10">
   <div className="max-w-5xl mx-auto px-5"><button className="text-[11px] tracking-[.12em] uppercase mb-3" onClick=${close}>← Back to collection</button></div>
   <div className="max-w-5xl mx-auto grid md:grid-cols-[1.15fr_.85fr] items-center gap-3 md:gap-10 px-0 md:px-6">
    <div className="aureve-product-image-wrap" onPointerDown=${onDown} onPointerMove=${onMove} onPointerUp=${onUp} onPointerCancel=${onUp} onPointerLeave=${onUp}>
-    <img src=${src} alt=${p.n} draggable="false" className="aureve-product-image" style=${{transform:'rotateY('+turn+'deg)'}} onError=${e=>{e.currentTarget.style.opacity='0'}}/>
+    <div className="aureve-turntable" style=${{transform:'rotateY('+turn+'deg) rotateX('+Math.sin(turn*Math.PI/180)*2+'deg)'}}>
+     <img src=${src} alt=${p.n} draggable="false" className="aureve-product-image" style=${{transform:flip?'scaleX(-1)':'scaleX(1)'}} onError=${e=>{e.currentTarget.style.opacity='0'}}/>
+     <span className="aureve-product-glint"></span>
+    </div>
+    <span className="aureve-rotate-hint">DRAG TO ROTATE 360°</span>
     <div className="aureve-product-colours" aria-label="Choose colour">${p.col.map((h,i)=>html`<button key=${h} type="button" title=${p.colorNames?.[i]||colourName(h)} aria-label=${'Choose '+(p.colorNames?.[i]||colourName(h))} aria-pressed=${i===k} style=${{background:h}} onClick=${()=>{setK(i);setPhoto(0);setTurn(0)}}/>`)}</div>
     ${photos.length>1&&html`<div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">${photos.map((_,i)=>html`<button key=${i} aria-label=${'View image '+(i+1)} onClick=${()=>setPhoto(i)} className=${'w-1.5 h-1.5 rounded-full '+(photo===i?'bg-[#24211e]':'bg-[#24211e]/25')}/>`)}</div>`}
    </div>
    <div className="aureve-product-info md:text-left">
     <p className="text-[9px] tracking-[.28em] uppercase text-[#81776b] mb-2">AUREVE · COLLECTION</p>
     <h1>${p.n}</h1><p className="text-sm mt-1">${price(p)}</p>
-    <p className="text-[10px] text-[#81776b] mt-2">${p.colorNames?.[k]||colourName(p.col[k])} · Drag the piece to turn</p>
+    <p className="text-[10px] text-[#81776b] mt-2">${p.colorNames?.[k]||colourName(p.col[k])} · 360° interactive view</p>
     ${sizes.length>0&&html`<div className="mt-7"><div className="flex justify-between text-[9px] tracking-[.18em] uppercase"><span>Size</span><span>${selectedSize?'Selected '+selectedSize:'Choose your size'}</span></div><div className="aureve-size-row">${sizes.map(size=>html`<button key=${size} type="button" aria-pressed=${selectedSize===size} onClick=${()=>setSelectedSize(size)}>${size}</button>`)}</div></div>`}
     <button className="aureve-add-bag" onClick=${addCart}>${sizes.length&&!selectedSize?'Select a size':'＋  Add to bag'}</button>
     ${p.description&&html`<p className="text-xs leading-6 text-[#81776b] mt-6 whitespace-pre-line">${p.description}</p>`}
@@ -437,7 +465,7 @@ function App(){
 
  <section className="aureve-hanger-section" aria-label="AUREVE hanging collection">
   <div className="aureve-hanger-head"><div><p className="text-[9px] tracking-[.3em] uppercase text-[#8b7258] mb-2">AUREVE · NEW COLLECTION</p><h2 className="s text-4xl sm:text-5xl">The collection</h2></div><button onClick=${()=>go('shop')} className="text-[9px] tracking-[.16em] uppercase border-b border-[#9d896d] pb-1">View all pieces ↗</button></div>
-  <div className="aureve-hanger-track">${P.slice(0,12).map(p=>html`<button key=${p.id} className="aureve-hanger-card" onClick=${()=>open(p)}><div className="aureve-hanger-photo"><img src=${p.img||p.alt||''} alt=${p.n} loading="lazy" onError=${e=>{e.currentTarget.style.opacity='0'}}/></div><p className="aureve-hanger-name">${p.n}</p><p className="aureve-hanger-price">${price(p)}</p><span className="aureve-hanger-open inline-block">Discover piece</span></button>`)}</div>
+  <div className="aureve-rail"><div className="aureve-rail-bar"></div><div className="aureve-hanger-track">${P.slice(0,12).map(p=>html`<button key=${p.id} className="aureve-hanger-card" onClick=${()=>open(p)}><div className="aureve-hanger-photo"><span className="aureve-hook"></span><span className="aureve-hanger-wire"></span><img src=${p.img||p.alt||''} alt=${p.n} loading="lazy" onError=${e=>{e.currentTarget.style.opacity='0'}}/></div><p className="aureve-hanger-name">${p.n}</p><p className="aureve-hanger-price">${price(p)}</p><span className="aureve-hanger-open inline-block">Tap to view · order</span></button>`)}</div></div>
  </section>
 
  <section id="ai-lookbook" className="ai-lookbook py-24 sm:py-32">
