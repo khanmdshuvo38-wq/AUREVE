@@ -49,10 +49,18 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #A58B
 }
 @media(prefers-reduced-motion:reduce){.card-buy{transition:none}}
 
-/* Smooth live movement in the existing AUREVE hero palette */
-.aureve-hero-color-flow{background-size:165% 165%;animation:aureveHeroColorFlow 18s ease-in-out infinite alternate;will-change:background-position,filter}
-@keyframes aureveHeroColorFlow{0%{background-position:0% 45%;filter:saturate(1)}50%{background-position:100% 55%;filter:saturate(1.12)}100%{background-position:35% 100%;filter:saturate(1.04)}}
-@media(prefers-reduced-motion:reduce){.aureve-hero-color-flow{animation:none;background-size:cover}}
+/* AUREVE: visible custom cursor + genuinely moving colour light over the hero image */
+.aureve-custom-cursor{display:none;position:fixed;left:0;top:0;width:24px;height:24px;border:1px solid rgba(255,255,255,.96);border-radius:50%;pointer-events:none;z-index:9999;mix-blend-mode:difference;transform:translate3d(var(--cursor-x,-40px),var(--cursor-y,-40px),0);transition:width .18s ease,height .18s ease,border-color .18s ease}
+@media(pointer:fine){.aureve-custom-cursor{display:block}}
+.aureve-hero-color-flow{background-size:cover!important;background-position:center;isolation:isolate}
+.aureve-hero-color-flow:before{content:"";position:absolute;inset:-22%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 18% 22%,rgba(214,196,161,.52),transparent 38%),radial-gradient(ellipse at 82% 72%,rgba(165,139,96,.48),transparent 42%),radial-gradient(ellipse at 52% 48%,rgba(53,37,30,.22),transparent 55%);background-size:180% 180%;background-position:0% 40%;mix-blend-mode:soft-light;opacity:.9;animation:aureveHeroColorFlow 12s ease-in-out infinite alternate}
+.aureve-hero-color-flow>*{position:relative;z-index:1}
+@keyframes aureveHeroColorFlow{0%{background-position:0% 35%;transform:translate3d(-2%,0,0) scale(1);filter:hue-rotate(-5deg) saturate(1)}50%{background-position:100% 65%;transform:translate3d(2%,1%,0) scale(1.04);filter:hue-rotate(5deg) saturate(1.18)}100%{background-position:35% 100%;transform:translate3d(-1%,-1%,0) scale(1.02);filter:hue-rotate(-2deg) saturate(1.06)}}
+@keyframes aureveByShuvo{0%,8%{width:0;opacity:0;transform:translateY(5px)}16%{width:54px;opacity:1;transform:translateY(0)}62%{width:54px;opacity:1;transform:translateY(0)}76%,100%{width:0;opacity:0;transform:translateY(-4px)}}
+.aureve-by-shuvo{display:inline-block;max-width:0;overflow:hidden;white-space:nowrap;animation:aureveByShuvo 5s ease-in-out infinite}
+.aureve-owner-credit{background:linear-gradient(90deg,#cdbb9d,#fff3dc,#a58b60,#cdbb9d);background-size:220% auto;color:transparent;background-clip:text;-webkit-background-clip:text;animation:aureveOwnerShimmer 7s linear infinite}
+@keyframes aureveOwnerShimmer{to{background-position:220% center}}
+@media(prefers-reduced-motion:reduce){.aureve-hero-color-flow:before,.aureve-by-shuvo,.aureve-owner-credit{animation:none}.aureve-hero-color-flow:before{transform:none}.aureve-custom-cursor{transition:none}}
 /* AUREVE AI LOOKBOOK */
 .ai-lookbook{position:relative;isolation:isolate;background:radial-gradient(ellipse at 50% 55%,#fffdf8 0%,#eee6d9 58%,#e6dccd 100%);overflow:hidden}
 .ai-lookbook:before,.ai-lookbook:after{content:"";position:absolute;border:1px solid rgba(91,66,48,.12);border-radius:50%;width:min(78vw,850px);aspect-ratio:1;left:50%;top:52%;transform:translate(-50%,-50%);pointer-events:none;z-index:-1}
@@ -484,7 +492,7 @@ function App(){
  const slider=useRef(),story=useRef(),mx=useMotionValue(-50),my=useMotionValue(-50);
  const {scrollY,scrollYProgress:page}=useScroll(),heroY=useTransform(scrollY,[0,900],[0,200]);
  const {scrollYProgress:sp}=useScroll({target:story,offset:['start end','end start']}),storyY=useTransform(sp,[0,1],['-8%','8%']);
- useEffect(()=>{const t=setTimeout(()=>setLoad(false),1500);const m=e=>{mx.set(e.clientX-12);my.set(e.clientY-12)};const k=e=>e.key==='Escape'&&(setPanel(null),setMenu(false));addEventListener('pointermove',m);addEventListener('keydown',k);return()=>{clearTimeout(t);removeEventListener('pointermove',m);removeEventListener('keydown',k)}},[]);
+ useEffect(()=>{const t=setTimeout(()=>setLoad(false),1500);const m=e=>{document.documentElement.style.setProperty('--cursor-x',(e.clientX-12)+'px');document.documentElement.style.setProperty('--cursor-y',(e.clientY-12)+'px')};const k=e=>e.key==='Escape'&&(setPanel(null),setMenu(false));addEventListener('pointermove',m);addEventListener('keydown',k);return()=>{clearTimeout(t);removeEventListener('pointermove',m);removeEventListener('keydown',k)}},[]);
  const toast=useRef();
  useEffect(()=>{try{localStorage.setItem('aureve-bag',JSON.stringify(bag));localStorage.setItem('aureve-wish',JSON.stringify(wish))}catch(e){}},[bag,wish]);
  useEffect(()=>{document.body.style.overflow=panel?'hidden':''},[panel]);
@@ -500,12 +508,12 @@ function App(){
  ${wipe>0&&html`<${motion.div} key=${wipe} aria-hidden="true" className=${"fixed inset-0 z-[60] pointer-events-none "+(theme==='dark'?'bg-[#171715]':'bg-[#E8DFD0]')} initial=${{opacity:0}} animate=${{opacity:[0,1,0]}} transition=${{duration:.8}}/>`}
  
 
- <${motion.div} aria-hidden="true" style=${{x:mx,y:my}} className="hidden [@media(pointer:fine)]:block fixed top-0 left-0 w-6 h-6 rounded-full border border-white mix-blend-difference pointer-events-none z-[100]"/>
+ <div aria-hidden="true" className="aureve-custom-cursor"/>
 
  <${motion.div} aria-hidden="true" className="fixed left-0 right-0 h-[3px] bg-[#A58B60] origin-left z-[55]" style=${{scaleX:page,top:'env(safe-area-inset-top,0px)'}}/>
  <header className="fixed z-40 inset-x-3 sm:inset-x-6" style=${{top:'calc(12px + env(safe-area-inset-top,0px))'}}>
   <nav aria-label="Main" onPointerMove=${e=>{if(e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;e.currentTarget.style.setProperty('--nav-rx',((.5-y)*4)+'deg');e.currentTarget.style.setProperty('--nav-ry',((x-.5)*5)+'deg');e.currentTarget.style.setProperty('--nav-x',(x*100)+'%');e.currentTarget.style.setProperty('--nav-y',(y*100)+'%')}} onPointerLeave=${e=>{e.currentTarget.style.setProperty('--nav-rx','0deg');e.currentTarget.style.setProperty('--nav-ry','0deg');e.currentTarget.style.setProperty('--nav-x','50%');e.currentTarget.style.setProperty('--nav-y','50%')}} className="aureve-nav glass rounded-full max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 py-2">
-   <button onClick=${()=>{setMenu(false);leave();setTimeout(()=>scrollTo(0,0),50)}} className="s text-2xl tracking-[.25em] inline-flex items-baseline gap-2">AUREVE<${motion.span} aria-label="by Shuvo" initial=${{opacity:0,width:0,y:5}} animate=${{opacity:[0,1,1,0],width:[0,49,49,0],y:[5,0,0,-4]}} transition=${{duration:3,repeat:Infinity,repeatDelay:1,ease:"easeInOut",times:[0,.22,.72,1]}} className="font-sans text-[9px] tracking-[.12em] normal-case whitespace-nowrap overflow-hidden inline-block">by Shuvo<//></button>
+   <button onClick=${()=>{setMenu(false);leave();setTimeout(()=>scrollTo(0,0),50)}} className="s text-2xl tracking-[.25em] inline-flex items-baseline gap-2">AUREVE<span aria-label="by Shuvo" className="aureve-by-shuvo font-sans text-[9px] tracking-[.12em] normal-case">by Shuvo</span></button>
    <div className="hidden lg:flex gap-7 text-sm">${nav.map(([t,a])=>html`<button key=${t} onClick=${a} className="relative py-1 after:absolute after:left-0 after:bottom-0 after:h-px after:w-0 hover:after:w-full after:bg-current after:transition-all">${t}</button>`)}</div>
    <div className="flex items-center"><${Btn} label="Search" onClick=${()=>setPanel('search')}><${I} n="search"/><//><button onClick=${()=>setPanel('track')} className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-3 py-2 mx-1 text-[10px] tracking-[.12em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Track Order</button><button onClick=${openAtelier} className="atelier-entry hidden sm:inline-flex items-center rounded-full px-3 py-2 mx-1 text-[9px] tracking-[.12em] uppercase transition-all">Make Your Own Style</button><a href="/admin" aria-label="Sign in to AUREVE admin dashboard" className="hidden sm:inline-flex items-center rounded-full border border-[#35251E]/25 px-4 py-2 mx-1 text-[10px] tracking-[.16em] uppercase hover:bg-[#35251E] hover:text-[#F5F1E8] transition-colors">Sign in</a><button type="button" onClick=${toggleTheme} aria-label=${theme==='dark'?'Switch to light mode':'Switch to dark mode'} title=${theme==='dark'?'Light mode':'Dark mode'} className="inline-flex items-center justify-center rounded-full border border-[#35251E]/25 w-9 h-9 mx-1 text-sm transition-all hover:scale-105">${theme==='dark'?'☼':'☾'}</button><${Btn} label="Account and wishlist" onClick=${()=>setPanel('account')}><${I} n="user"/><//>
     <${Btn} label=${'Shopping bag, '+bag.length+' items'} onClick=${()=>setPanel('bag')}><${motion.span} key=${bag.length} initial=${{scale:bag.length?1.4:1}} animate=${{scale:1}} className="flex text-sm gap-1"><${I} n="bag"/>${bag.length}<//><//>
@@ -576,7 +584,7 @@ function App(){
    <div className="flex flex-col items-start gap-2"><b>Shop</b>${nav.slice(0,4).map(([t,a])=>html`<button key=${t} onClick=${a}>${t}</button>`)}</div>
    <div className="flex flex-col items-start gap-2"><b>Customer care</b>${['Shipping','Returns','Size guide','Contact'].map(t=>html`<button key=${t} onClick=${()=>info(t,({Shipping:d.delivery,Contact:d.contact}[t])||'Details coming soon.')}>${t}</button>`)}<b className="mt-3">Social</b>${['Instagram','Facebook'].map(t=>html`<button key=${t} onClick=${()=>info(t,'Add your official '+t+' link here before launch.')}>${t}</button>`)}</div>
    <div><b>Newsletter</b><form className="mt-3 flex border-b border-white/40" onSubmit=${e=>{e.preventDefault();setMail('');info('Preview only','The form works, but no email was saved. Connect an email service before launch.')}}><input type="email" required aria-label="Email" placeholder="Your email" value=${mail} onChange=${e=>setMail(e.target.value)} className="bg-transparent flex-1 min-w-0 py-2"/><button>Subscribe</button></form></div>
-  </div><p className="mt-14 text-xs opacity-60">© ${new Date().getFullYear()} AUREVE</p><p className="mt-3 text-[10px] tracking-[.16em] uppercase opacity-55">Website owner: MD Hasibur Rahman Shuvo</p></div></footer>
+  </div><p className="mt-14 text-xs opacity-60">© ${new Date().getFullYear()} AUREVE</p><p className="aureve-owner-credit mt-3 text-[10px] tracking-[.16em] uppercase opacity-80">Website owner: MD Hasibur Rahman Shuvo</p></div></footer>
 
  <${AnimatePresence}>${panel&&html`<${motion.div} key="p" initial=${{opacity:0}} animate=${{opacity:1}} exit=${{opacity:0}} onClick=${()=>setPanel(null)} className="fixed inset-0 z-50 bg-black/40 flex justify-end">
   <${motion.aside} role="dialog" aria-modal="true" initial=${{x:80}} animate=${{x:0}} onClick=${e=>e.stopPropagation()} className="glass w-full max-w-md m-3 rounded-3xl p-6 overflow-y-auto">
