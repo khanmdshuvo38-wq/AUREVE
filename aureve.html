@@ -138,6 +138,8 @@ function App(){
  const save=n=>{setD(n);try{localStorage.setItem('aureve',JSON.stringify({base:EMBED,D:n}))}catch(e){}};
  const [load,setLoad]=useState(true),[menu,setMenu]=useState(false),[panel,setPanel]=useState(null),[bag,setBag]=useState([]),[wish,setWish]=useState([]),[f,setF]=useState({g:'All',c:'All',ids:null,t:'All pieces'}),[q,setQ]=useState(''),[mail,setMail]=useState(''),[msg,setMsg]=useState(''),[wipe,setWipe]=useState(0);
  const slider=useRef(),story=useRef(),mx=useMotionValue(-50),my=useMotionValue(-50);
+ const hrx=useMotionValue(0),hry=useMotionValue(0),hsx=useSpring(hrx,{stiffness:180,damping:18}),hsy=useSpring(hry,{stiffness:180,damping:18});
+ const headingTilt=e=>{const r=e.currentTarget.getBoundingClientRect();hry.set(((e.clientX-r.left)/r.width-.5)*8);hrx.set((.5-(e.clientY-r.top)/r.height)*6)};const headingReset=()=>{hrx.set(0);hry.set(0)};
  const {scrollY}=useScroll(),heroY=useTransform(scrollY,[0,900],[0,200]);
  const {scrollYProgress:sp}=useScroll({target:story,offset:['start end','end start']}),storyY=useTransform(sp,[0,1],['-8%','8%']);
  useEffect(()=>{const t=setTimeout(()=>setLoad(false),1500);const m=e=>{mx.set(e.clientX-12);my.set(e.clientY-12)};const k=e=>e.key==='Escape'&&(setPanel(null),setMenu(false));addEventListener('pointermove',m);addEventListener('keydown',k);return()=>{clearTimeout(t);removeEventListener('pointermove',m);removeEventListener('keydown',k)}},[]);
@@ -178,14 +180,14 @@ function App(){
  </section>
 
  <section id="collections" className="py-28">
-  <div className="max-w-6xl mx-auto px-6 flex justify-between items-end"><h2 className="s text-5xl sm:text-7xl transition-transform duration-200 hover:scale-[1.02] [transform:perspective(900px)_rotateX(0deg)]">THE COLLECTION</h2><div className="flex">${[-1,1].map(d=>html`<${Btn} key=${d} label=${d<0?'Previous':'Next'} onClick=${()=>slider.current.scrollBy({left:d*360,behavior:'smooth'})}><${I} n=${d<0?'l':'r'}/><//>`)}</div></div>
+  <div className="max-w-6xl mx-auto px-6 flex justify-between items-end"><${motion.h2} onPointerMove=${headingTilt} onPointerLeave=${headingReset} style=${{rotateX:hsx,rotateY:hsy,transformPerspective:900}} className="s text-5xl sm:text-7xl will-change-transform">THE COLLECTION<//><div className="flex">${[-1,1].map(d=>html`<${Btn} key=${d} label=${d<0?'Previous':'Next'} onClick=${()=>slider.current.scrollBy({left:d*360,behavior:'smooth'})}><${I} n=${d<0?'l':'r'}/><//>`)}</div></div>
   <div ref=${slider} className="mt-10 flex gap-5 overflow-x-auto snap-x px-6 pb-4">${C.map(([n,s,a,b,ids])=>html`<button key=${n} onClick=${()=>shop({ids,t:n})} className="group relative shrink-0 snap-center w-[78vw] sm:w-[420px] aspect-[4/5] overflow-hidden rounded-3xl text-left text-white">
    <div className="absolute inset-0 transition duration-1000 group-hover:scale-110" style=${art('',a,b)}><${Arch}/></div><div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"/>
    <div className="absolute bottom-0 p-7"><h3 className="s text-4xl">${n}</h3><p className="text-sm opacity-80">${s}</p><span className="inline-block mt-4 border-b border-white text-sm">Explore collection</span></div></button>`)}</div>
  </section>
 
  <section id="shop" className="max-w-6xl mx-auto px-6 pb-28">
-  <h2 className="s text-5xl sm:text-6xl mb-2 transition-transform duration-200 hover:scale-[1.02]">Featured pieces</h2><p className="mb-6 text-sm">Showing: ${f.t}</p>
+  <${motion.h2} onPointerMove=${headingTilt} onPointerLeave=${headingReset} style=${{rotateX:hsx,rotateY:hsy,transformPerspective:900}} className="s text-5xl sm:text-6xl mb-2 will-change-transform">Featured pieces<//><p className="mb-6 text-sm">Showing: ${f.t}</p>
   <div className="flex flex-wrap gap-2 mb-10">${['All','Shirts','Knitwear','Tailoring','Outerwear'].map(c=>html`<button key=${c} aria-pressed=${f.c===c} onClick=${()=>setF(c==='All'?{g:'All',c:'All',ids:null,t:'All pieces'}:{g:f.g,c,ids:null,t:(f.g==='All'?'':f.g+', ')+c})} className=${'rounded-full px-5 py-2 text-sm border border-[#35251E]/25 '+(f.c===c?'bg-[#35251E] text-[#F5F1E8]':'')}>${c}</button>`)}<button onClick=${()=>setF({g:'All',c:'All',ids:null,t:'All pieces'})} className="underline text-sm px-3">Clear filters</button></div>
   <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-8 gap-y-14"><${AnimatePresence}>${list.map(p=>html`<${Card} key=${p.id} p=${p} wish=${wish.includes(p.id)} toggle=${()=>toggle(p.id)} add=${add} open=${()=>open(p)}/>`)}<//></div>
   ${!list.length&&html`<p className="s text-2xl">No pieces match yet. Clear filters to see everything.</p>`}
