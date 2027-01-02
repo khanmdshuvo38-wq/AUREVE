@@ -15,7 +15,15 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Invalid order update.' });
       }
       const rows = await sql`UPDATE orders SET status=${status} WHERE id=${id} RETURNING *`;
+      if (!rows.length) return res.status(404).json({ error: 'Order not found.' });
       return res.status(200).json({ order: rows[0] });
+    }
+    if (req.method === 'DELETE') {
+      const { id } = req.body || {};
+      if (!id) return res.status(400).json({ error: 'Order ID is required.' });
+      const rows = await sql`DELETE FROM orders WHERE id=${id} RETURNING id`;
+      if (!rows.length) return res.status(404).json({ error: 'Order not found.' });
+      return res.status(200).json({ deleted: true, id: rows[0].id });
     }
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (error) {
